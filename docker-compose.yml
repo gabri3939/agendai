@@ -1,0 +1,39 @@
+# Ambiente de desenvolvimento (Etapa 1): banco e e-mail.
+# Backend e frontend entram no compose na Etapa 7.
+name: agendai
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?defina no .env}
+      POSTGRES_DB: ${DB_NAME:-agendai}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      DB_MIGRATOR_USER: ${DB_MIGRATOR_USER:-agendai_migrator}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?defina no .env}
+      DB_APP_USER: ${DB_APP_USER:-agendai_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?defina no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    # Em desenvolvimento a porta fica presa ao loopback (não exposta à rede).
+    # Em produção, remova "ports": só o backend acessa pela rede interna.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP
+      - "127.0.0.1:8025:8025"   # Interface web
+
+volumes:
+  pgdata:
