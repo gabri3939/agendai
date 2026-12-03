@@ -12,7 +12,7 @@ RUN npm run build
 
 # ---------- runtime ----------
 # Nginx sem privilégios de root (porta 8080).
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Correções de segurança do Alpine publicadas depois da imagem base.
 USER root
 RUN apk upgrade --no-cache
