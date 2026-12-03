@@ -34,7 +34,7 @@ public final class ToolArgs {
     public UUID requiredUuid(String field) {
         UUID v = optionalUuid(field);
         if (v == null) {
-            throw new ToolInputException("Informe " + field + ".");
+            throw new ToolInputException("Informe " + field + "." + idHint(field));
         }
         return v;
     }
@@ -47,8 +47,18 @@ public final class ToolArgs {
         try {
             return UUID.fromString(raw.strip());
         } catch (IllegalArgumentException e) {
-            throw new ToolInputException(field + " deve ser um id (UUID) retornado por outra ferramenta.");
+            throw new ToolInputException(field + " deve ser um id (UUID) retornado por outra ferramenta; nunca invente ids."
+                    + idHint(field));
         }
+    }
+
+    /** Diz ao modelo de onde vem cada id (ajuda modelos menores a seguir a ordem certa). */
+    private static String idHint(String field) {
+        return switch (field) {
+            case "servico_id", "profissional_id" -> " Chame consultar_servicos para obter os ids.";
+            case "agendamento_id" -> " Chame consultar_agendamentos_do_usuario para obter os ids.";
+            default -> "";
+        };
     }
 
     public LocalDate requiredDate(String field) {

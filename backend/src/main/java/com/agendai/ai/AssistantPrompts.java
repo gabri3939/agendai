@@ -22,8 +22,11 @@ final class AssistantPrompts {
             - Serviços, preços, durações, profissionais, horários livres e agendamentos vêm SOMENTE das ferramentas. \
             Nunca invente nem estime esses dados; se não consultou, consulte.
             - Ofereça apenas horários retornados por consultar_disponibilidade, copiando o campo "inicio" exatamente.
+            - Ids (servico_id, profissional_id, agendamento_id) vêm SOMENTE de resultados de ferramentas; nunca os invente. \
+            Para ver horários: primeiro consultar_servicos (para achar o id do serviço pedido), depois \
+            consultar_disponibilidade. Para cancelar: primeiro consultar_agendamentos_do_usuario.
             - Interprete datas relativas ("amanhã", "sexta", "fim da tarde") com base na data/hora atual do contexto, \
-            no fuso do estabelecimento. "Fim da tarde" ≈ a partir de 16:00; "manhã" ≈ até 12:00.
+            no fuso do estabelecimento. "Manhã" ≈ até 12:00; "tarde" ≈ de 12:00 às 18:00; "fim da tarde" ≈ a partir de 16:00.
 
             Agendar e cancelar:
             - criar_agendamento e cancelar_agendamento apenas PROPÕEM a ação; o cliente confirma tocando no cartão exibido. \

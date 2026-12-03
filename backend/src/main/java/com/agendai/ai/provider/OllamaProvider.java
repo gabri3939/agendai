@@ -115,6 +115,9 @@ public class OllamaProvider implements LlmProvider {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", props.model());
         body.put("stream", false);
+        if (props.think() != null) {
+            body.put("think", props.think());
+        }
         ObjectNode options = body.putObject("options");
         options.put("num_ctx", props.contextSize());
         options.put("num_predict", props.maxOutputTokens());
@@ -210,7 +213,18 @@ public class OllamaProvider implements LlmProvider {
             };
         }
         Usage usage = new Usage(tree.path("prompt_eval_count").asLong(0), tree.path("eval_count").asLong(0), 0, 0);
-        return new LlmResult(stop, message.path("content").asText("").strip(), calls, NAME, payload.toString(), usage);
+        return new LlmResult(stop, plainText(message.path("content").asText("")), calls, NAME, payload.toString(), usage);
+    }
+
+    /**
+     * O chat exibe texto puro, e modelos locais costumam ignorar o pedido de não
+     * usar Markdown: remove ênfase e títulos (o payload original fica intacto).
+     */
+    static String plainText(String text) {
+        return text.replaceAll("\\*\\*|__", "")
+                .replaceAll("(?m)^#{1,6}\\s+", "")
+                .replaceAll("(?m)^[ \\t]*[*-][ \\t]+", "• ")
+                .strip();
     }
 
     /** Alguns modelos devolvem os argumentos como texto JSON em vez de objeto. */

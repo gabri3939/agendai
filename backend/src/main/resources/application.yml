@@ -140,6 +140,8 @@ app:
     # Provedor gratuito e local (AI_PROVIDER=ollama)
     ollama:
       url: ${AI_OLLAMA_URL:http://localhost:11434}
-      model: ${AI_OLLAMA_MODEL:qwen2.5:7b}
+      model: ${AI_OLLAMA_MODEL:qwen3:8b}
       context-size: ${AI_OLLAMA_CONTEXT_SIZE:16384}
-      max-output-tokens: 2048
+      max-output-tokens: 4096
+      # true/false para modelos com raciocínio (qwen3); vazio = padrão do modelo
+      think: ${AI_OLLAMA_THINK:false}

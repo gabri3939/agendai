@@ -84,8 +84,9 @@ services:
       AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS: ${AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS:-2000000}
       AI_RATE_LIMIT_PER_MINUTE: ${AI_RATE_LIMIT_PER_MINUTE:-10}
       AI_OLLAMA_URL: ${DOCKER_AI_OLLAMA_URL:-http://host.docker.internal:11434}
-      AI_OLLAMA_MODEL: ${AI_OLLAMA_MODEL:-qwen2.5:7b}
+      AI_OLLAMA_MODEL: ${AI_OLLAMA_MODEL:-qwen3:8b}
       AI_OLLAMA_CONTEXT_SIZE: ${AI_OLLAMA_CONTEXT_SIZE:-16384}
+      AI_OLLAMA_THINK: ${AI_OLLAMA_THINK:-false}
     # Permite alcançar o Ollama rodando na máquina host (provedor gratuito).
     extra_hosts:
       - "host.docker.internal:host-gateway"

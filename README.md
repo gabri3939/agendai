@@ -207,7 +207,7 @@ primeira vez. Para recriar o banco do zero: `docker compose down -v`. **Isso apa
 ## Testes
 
 ```bash
-cd backend && ./mvnw test     # 162 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
+cd backend && ./mvnw test     # 163 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
 cd frontend && npm test       # 35 testes
 ```
 
@@ -237,17 +237,19 @@ O modelo roda na sua máquina, sem custo e sem enviar dados para fora. Requer ce
 8 GB de RAM; com GPU NVIDIA fica bem mais rápido.
 
 1. Instale o Ollama: https://ollama.com/download (no Windows: `winget install Ollama.Ollama`).
-2. Baixe um modelo com suporte a ferramentas: `ollama pull qwen2.5:7b`.
+2. Baixe um modelo com suporte a ferramentas: `ollama pull qwen3:8b` (cerca de 5 GB).
 3. No `.env`: `AI_PROVIDER=ollama` e `AI_TIMEOUT_SECONDS=180`.
 4. Reinicie o backend (`docker compose up -d backend`).
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `AI_OLLAMA_MODEL` | `qwen2.5:7b` | Modelo local (alternativas: `qwen3:8b`, `llama3.1:8b`) |
+| `AI_OLLAMA_MODEL` | `qwen3:8b` | Modelo local. Testado com `qwen3:8b`; o `qwen2.5:7b` é mais leve, mas erra a ordem das ferramentas |
+| `AI_OLLAMA_THINK` | `false` | Raciocínio do modelo: `true` erra menos, mas fica bem mais lento |
 | `AI_OLLAMA_URL` | `http://localhost:11434` | Endereço do Ollama (backend fora do Docker) |
 | `DOCKER_AI_OLLAMA_URL` | `http://host.docker.internal:11434` | Endereço do Ollama visto do contêiner |
 | `AI_OLLAMA_CONTEXT_SIZE` | `16384` | Janela de contexto; reduza se faltar memória de vídeo |
 
+Numa RTX 3050 (6 GB), cada resposta leva cerca de 40 s; a primeira demora mais, porque o modelo é carregado.
 Modelos locais pequenos são mais lentos e erram mais que o Claude (por exemplo, ao escolher ferramentas).
 Os erros não viram ações: argumentos inválidos voltam ao modelo como erro, e nada é agendado sem o clique
 do usuário.

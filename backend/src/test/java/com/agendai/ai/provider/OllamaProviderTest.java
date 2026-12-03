@@ -31,7 +31,7 @@ class OllamaProviderTest {
     private HttpServer server;
 
     private OllamaProvider provider(String url) {
-        return new OllamaProvider(ai, new OllamaProperties(url, "qwen2.5:7b", 16384, 2048), mapper);
+        return new OllamaProvider(ai, new OllamaProperties(url, "qwen2.5:7b", 16384, 2048, null), mapper);
     }
 
     @AfterEach
@@ -141,5 +141,11 @@ class OllamaProviderTest {
                 .isInstanceOf(LlmProvider.UnavailableException.class);
         assertThatThrownBy(() -> provider("http://127.0.0.1:1").complete(req))
                 .isInstanceOf(LlmProvider.UnavailableException.class);
+    }
+
+    @Test
+    void markdownIsReducedToPlainText() {
+        assertThat(OllamaProvider.plainText("## Resumo\n- **Serviço:** Corte\n* Preço: R$ 45,00  "))
+                .isEqualTo("Resumo\n• Serviço: Corte\n• Preço: R$ 45,00");
     }
 }

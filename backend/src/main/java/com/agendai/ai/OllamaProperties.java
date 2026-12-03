@@ -13,9 +13,11 @@ import org.springframework.validation.annotation.Validated;
  * nenhum dado sai dela.
  *
  * @param url         endereço do servidor Ollama (só http/https)
- * @param model       modelo com suporte a ferramentas (ex.: qwen2.5:7b)
+ * @param model       modelo com suporte a ferramentas (ex.: qwen3:8b)
  * @param contextSize janela de contexto pedida ao Ollama (o padrão dele é pequeno
  *                    demais para o prompt + definições das ferramentas)
+ * @param think       liga/desliga o raciocínio em modelos que o suportam (ex.: qwen3);
+ *                    vazio = não envia (padrão do modelo)
  */
 @Validated
 @ConfigurationProperties(prefix = "app.ai.ollama")
@@ -23,4 +25,5 @@ public record OllamaProperties(
         @NotBlank @Pattern(regexp = "^https?://[^\\s]+$") String url,
         @NotBlank String model,
         @Min(2048) @Max(131072) int contextSize,
-        @Min(256) @Max(16000) int maxOutputTokens) {}
+        @Min(256) @Max(16000) int maxOutputTokens,
+        Boolean think) {}
