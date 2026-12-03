@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 1 (fundação, banco e migrations).
+> Última revisão: Etapa 2 (autenticação, sessões e perfil).
 
 ## 1. Ativos
 
@@ -46,34 +46,43 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 
 | # | Categoria | Ameaça | Controle | Status |
 |---|---|---|---|---|
-| S1 | Spoofing | Credential stuffing / brute force / password spraying | Rate limit por IP e por conta, lockout progressivo, mensagens genéricas | ⏳ E2 |
-| S2 | Spoofing | Roubo de sessão via XSS | Tokens em cookie HttpOnly/Secure/SameSite, CSP, sem `localStorage` | ⏳ E2 |
-| S3 | Spoofing | Reuso de refresh token roubado | Rotação + detecção de reuso revoga a família (`refresh_tokens.family_id`) | 🟡 schema pronto; lógica E2 |
-| S4 | Spoofing | Token de reset adivinhável/reutilizável | 256 bits aleatórios, hash no banco, uso único, expiração curta | 🟡 schema pronto; lógica E2 |
+| S1 | Spoofing | Credential stuffing / brute force / password spraying | Rate limit por IP **e** por e-mail (Bucket4j), bloqueio progressivo 1/5/15 min, mensagens genéricas | ✅ testado (`RateLimitIT`, `AuthFlowIT.lockout`) |
+| S2 | Spoofing | Roubo de sessão via XSS | Tokens só em cookies HttpOnly/Secure/SameSite=Strict, nunca no corpo da resposta; header `Authorization` ignorado | ✅ testado (CSP do frontend: E5/E7) |
+| S3 | Spoofing | Reuso de refresh token roubado | Rotação a cada uso; reuso revoga a família inteira; vida absoluta de 30 dias | ✅ testado |
+| S4 | Spoofing | Token de reset adivinhável/reutilizável | 256 bits aleatórios, SHA-256 no banco, uso único, 30 min, pedido novo invalida o anterior, token no fragmento `#` da URL | ✅ testado |
 | T1 | Tampering | Cliente altera preço/duração | DTO sem esses campos; snapshot no servidor; `CHECK` de coerência início/fim/duração | 🟡 ✅ banco (`ck_appt_ends`), E4 aplicação |
 | T2 | Tampering | Reserva sobreposta por concorrência | `EXCLUDE USING gist` + lock por profissional + idempotência | 🟡 ✅ banco (testado), E4 aplicação |
 | T3 | Tampering | Vincular recurso de outro negócio | FKs compostas `(id, business_id)` | ✅ testado |
-| T4 | Tampering | Mass assignment | DTOs por operação; `fail-on-unknown-properties` | 🟡 configurado; testes E2/E3 |
+| T4 | Tampering | Mass assignment | DTOs por operação; `fail-on-unknown-properties` | ✅ testado (cadastro e perfil) |
 | R1 | Repudiation | Negar cancelamento/alteração | `appointment_history` append-only (REVOKE + trigger) | ✅ testado |
-| R2 | Repudiation | Ataques de autenticação sem rastro | `security_events` (append-only para o app) | 🟡 schema pronto; E2 |
+| R2 | Repudiation | Ataques de autenticação sem rastro | `security_events` em transação própria (sobrevive a rollback), append-only, sem segredos | ✅ |
 | I1 | Info disclosure | IDOR/BOLA em agendamentos | Consultas sempre filtradas pelo principal autenticado + políticas | ⏳ E3/E4 |
-| I2 | Info disclosure | Enumeração de contas (login/cadastro/reset) | Respostas e tempos uniformes | ⏳ E2 |
+| I2 | Info disclosure | Enumeração de contas (login/cadastro/reset) | Respostas idênticas; Argon2 executado em todos os caminhos; e-mails enviados de forma assíncrona após o commit | ✅ testado (corpo idêntico) |
 | I3 | Info disclosure | Stack trace / SQL na resposta | `ProblemDetail` genérico; `include-stacktrace: never` | ✅ |
 | I4 | Info disclosure | Actuator expondo env/config | Apenas `health` exposto, sem detalhes | ✅ testado |
 | I5 | Info disclosure | Vazamento de dados entre conversas da IA | Conversa vinculada a `(user_id, business_id)` | 🟡 schema; E6 |
 | D1 | DoS | Abuso de `/availability` e da IA | Rate limit, janela máxima de datas, orçamento de tokens (`ai_usage`) | ⏳ E4/E6 |
 | D2 | DoS | Consultas lentas travando conexões | `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` no papel do app | ✅ |
 | D3 | DoS | Corpos de requisição gigantes | Limites de tamanho (Tomcat/Nginx), multipart desabilitado | 🟡 |
-| E1 | Elevation | Cliente executa ação de admin (BFLA) | Deny-by-default + autorização por papel **por negócio** | 🟡 deny-by-default ✅; E2/E3 |
+| E1 | Elevation | Cliente executa ação de admin (BFLA) | Deny-by-default + autorização por papel **por negócio** | 🟡 deny-by-default ✅; papéis E3 |
+| S5 | Spoofing | JWT forjado (alg none, chave errada, iss/aud trocados, expirado, sessão inexistente) | HS256 fixo, validação de iss/aud/exp/sid, sessão revalidada no banco a cada requisição | ✅ testado (`JwtValidationIT`) |
+| S6 | Spoofing | Acesso após logout/troca de senha | Access token vinculado à sessão (`sid`); revogação tem efeito imediato | ✅ testado |
+| T5 | Tampering | CSRF | Double-submit cookie (`XSRF-TOKEN` + `X-XSRF-TOKEN`) + SameSite=Strict | ✅ testado |
+| E4 | Elevation | Recuperação de senha alterar identidade/permissões | Reset só altera o hash da senha; e-mail e papéis não são tocados | ✅ |
 | E2 | Elevation | App comprometida executa DDL/DROP | Papel do app sem DDL e sem superusuário | ✅ testado |
 | E3 | Elevation | CORS amplo permite site malicioso | Allowlist explícita; `*` proibido na inicialização | ✅ testado |
 | L1 | LLM01 | Prompt injection (usuário ou dado cadastrado) | System prompt fixo; dados delimitados; ferramentas validadas no backend | ⏳ E6 |
 | L2 | LLM06 | IA executa ação sem consentimento | `ai_pending_actions` + confirmação do usuário pela UI, vinculada ao hash do payload | 🟡 schema; E6 |
 | L3 | LLM09 | IA inventa horários/preços | UI exibe dados estruturados das ferramentas, não o texto do modelo | ⏳ E6 |
 
-## 5. Limitações conhecidas (Etapa 1)
+## 5. Limitações conhecidas
 
 - Conflito **bloqueio × agendamento** não é coberto pela restrição de exclusão (tabelas distintas); será tratado por lock na linha do profissional na Etapa 4.
 - Horários que atravessam a meia-noite não são suportados (`closes_at > opens_at`).
 - Em desenvolvimento a porta do Postgres é publicada apenas em `127.0.0.1`; em produção não deve ser publicada.
 - Spring Boot 3.5 é a última linha 3.x; o suporte OSS gratuito dela já terminou. Ver ADR-0002.
+- Rate limiting em memória (por instância). Com múltiplas instâncias, usar Bucket4j com backend distribuído.
+- Duas renovações simultâneas com o MESMO refresh token (ex.: duas abas) são tratadas como reuso e encerram a sessão; o frontend (E5) serializa as renovações.
+- O caminho "e-mail inexistente" da recuperação de senha não grava no banco, uma diferença de poucos milissegundos; o envio do e-mail (parte lenta) é assíncrono em ambos os casos.
+- Lista de senhas comuns é curta (referência); recomendável integrar a verificação k-anonymity do Have I Been Pwned.
+- Troca de e-mail da conta não está disponível (exigiria verificação do novo endereço); planejada como evolução.

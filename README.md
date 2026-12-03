@@ -3,7 +3,7 @@
 Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
 com assistente de IA que consulta a disponibilidade real e agenda por conversa.
 
-> **Status:** Etapa 1 concluída: estrutura, ambiente, banco de dados e migrations.
+> **Status:** Etapas 1 e 2 concluídas: fundação, banco, autenticação, sessões e perfil.
 > O README completo (API, IA, exemplos) chega na Etapa 7.
 
 ## Stack
@@ -76,6 +76,25 @@ A aplicação conecta com `agendai_app`, que **não** executa DDL. Detalhes em [
 cd backend && ./mvnw test      # sobe um PostgreSQL real via Testcontainers
 cd frontend && npm test
 ```
+
+## Autenticação (Etapa 2)
+
+| Endpoint | Descrição |
+|---|---|
+| `GET /api/v1/auth/csrf` | Emite o cookie `XSRF-TOKEN`. Todo `POST/PUT/DELETE` deve enviar o header `X-XSRF-TOKEN` com o mesmo valor |
+| `POST /api/v1/auth/register` | Cadastro. Resposta idêntica para e-mail novo ou existente; a conta é ativada pelo link enviado por e-mail |
+| `POST /api/v1/auth/verify-email` | Confirma o e-mail (`{"token"}`) |
+| `POST /api/v1/auth/resend-verification` | Reenvia o link de confirmação |
+| `POST /api/v1/auth/login` | Login. Define os cookies HttpOnly `agendai_at` (15 min) e `agendai_rt` (7 dias, rotativo) |
+| `POST /api/v1/auth/refresh` | Renova a sessão (rotação do refresh token, com detecção de reuso) |
+| `POST /api/v1/auth/logout` · `logout-all` | Encerra a sessão atual ou todas |
+| `POST /api/v1/auth/forgot-password` · `reset-password` | Recuperação de senha por token de uso único (30 min) |
+| `GET/PUT /api/v1/me` | Perfil (nome e telefone) e vínculos com negócios |
+| `POST /api/v1/me/password` | Troca de senha (exige a senha atual; encerra as outras sessões) |
+| `GET /api/v1/me/sessions` · `DELETE /api/v1/me/sessions/{id}` | Dispositivos conectados |
+
+Em desenvolvimento os e-mails (confirmação, redefinição) aparecem no Mailpit: `http://localhost:8025`.
+Em produção, use `COOKIE_SECURE=true` (HTTPS obrigatório).
 
 ## Segurança
 

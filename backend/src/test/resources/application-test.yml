@@ -2,6 +2,20 @@ app:
   cors:
     allowed-origins: http://localhost:5173
   public-url: http://localhost:5173
+  security:
+    jwt:
+      # chave exclusiva de teste (48 bytes aleatórios em Base64)
+      secret: dGVzdC1vbmx5LWtleS1kby1ub3QtdXNlLWluLXByb2QtMDEyMzQ1Njc4OWFiY2RlZg==
+    cookie-secure: true
+    rate-limit:
+      # limites altos para não interferir nos testes funcionais;
+      # RateLimitIT usa limites baixos próprios
+      login-per-ip: 10000
+      login-per-email: 10000
+      register-per-ip: 10000
+      password-reset-per-ip: 10000
+      password-reset-per-email: 10000
+      refresh-per-ip: 10000
 
 logging:
   level:
