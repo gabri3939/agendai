@@ -1,0 +1,20 @@
+# Avisos semanais de atualização de dependências (inclusive de segurança).
+# cooldown: só sugere versões publicadas há 7 dias ou mais (tempo para pacotes maliciosos serem retirados).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

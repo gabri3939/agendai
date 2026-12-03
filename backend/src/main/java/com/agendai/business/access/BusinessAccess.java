@@ -6,6 +6,7 @@ import com.agendai.business.BusinessMemberRepository;
 import com.agendai.catalog.Professional;
 import com.agendai.common.error.ApiException;
 import com.agendai.security.AuthUser;
+import com.agendai.security.audit.AuditTrail;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -27,21 +28,27 @@ import org.springframework.stereotype.Component;
 public class BusinessAccess {
 
     private final BusinessMemberRepository members;
+    private final AuditTrail audit;
 
-    public BusinessAccess(BusinessMemberRepository members) {
+    public BusinessAccess(BusinessMemberRepository members, AuditTrail audit) {
         this.members = members;
+        this.audit = audit;
     }
 
-    /** Qualquer membro (ADMIN ou PROFESSIONAL). */
+    /** Qualquer membro (ADMIN ou PROFESSIONAL). Tentativas de não membros ficam na auditoria. */
     public Membership requireMember(AuthUser user, UUID businessId) {
-        BusinessMember m = members.findById(new BusinessMember.Key(businessId, user.id()))
-                .orElseThrow(BusinessAccess::notFound);
+        BusinessMember m = members.findById(new BusinessMember.Key(businessId, user.id())).orElse(null);
+        if (m == null) {
+            audit.accessDenied(user, "business", businessId, "NOT_MEMBER");
+            throw notFound();
+        }
         return new Membership(businessId, user.id(), m.getRole());
     }
 
     public Membership requireAdmin(AuthUser user, UUID businessId) {
         Membership m = requireMember(user, businessId);
         if (!m.isAdmin()) {
+            audit.accessDenied(user, "business", businessId, "INSUFFICIENT_ROLE");
             throw forbidden();
         }
         return m;
@@ -51,6 +58,7 @@ public class BusinessAccess {
     public Membership requireAdminOrSelf(AuthUser user, Professional professional) {
         Membership m = requireMember(user, professional.getBusinessId());
         if (!m.isAdmin() && !professional.isOwnedBy(user.id())) {
+            audit.accessDenied(user, "professional", professional.getId(), "NOT_OWNER");
             throw forbidden();
         }
         return m;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.agendai.business.BusinessEnums.MemberRole;
@@ -12,6 +13,7 @@ import com.agendai.business.BusinessMemberRepository;
 import com.agendai.catalog.Professional;
 import com.agendai.common.error.ApiException;
 import com.agendai.security.AuthUser;
+import com.agendai.security.audit.AuditTrail;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +26,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 class BusinessAccessTest {
 
     private final BusinessMemberRepository members = mock(BusinessMemberRepository.class);
-    private final BusinessAccess access = new BusinessAccess(members);
+    private final AuditTrail audit = mock(AuditTrail.class);
+    private final BusinessAccess access = new BusinessAccess(members, audit);
     private final UUID business = UUID.randomUUID();
     private final AuthUser user = new AuthUser(UUID.randomUUID(), "u@x.com", UUID.randomUUID());
 
@@ -51,6 +54,8 @@ class BusinessAccessTest {
     void outsiderGets404SoTheBusinessIsNotRevealed() {
         assertThatThrownBy(() -> access.requireMember(user, business))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.NOT_FOUND));
+        // A tentativa fica registrada para a detecção de sondagem (BOLA).
+        verify(audit).accessDenied(user, "business", business, "NOT_MEMBER");
     }
 
     @Test
@@ -59,6 +64,7 @@ class BusinessAccessTest {
         assertThat(access.requireMember(user, business).role()).isEqualTo(MemberRole.PROFESSIONAL);
         assertThatThrownBy(() -> access.requireAdmin(user, business))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(audit).accessDenied(user, "business", business, "INSUFFICIENT_ROLE");
     }
 
     @Test

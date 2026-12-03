@@ -23,6 +23,12 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <bucket4j.version>8.23.0</bucket4j.version>
         <anthropic.version>3.16.0</anthropic.version>
+        <!-- CVE-2026-54291 (pgjdbc 42.7.11): downgrade do SCRAM-SHA-256-PLUS. Corrigido na 42.7.12. -->
+        <postgresql.version>42.7.12</postgresql.version>
+        <!-- Tomcat 10.1.55: CVE-2026-55276, -65182, -65637, -65905, -68525, -53404. Corrigidos até a 10.1.59. -->
+        <tomcat.version>10.1.59</tomcat.version>
+        <!-- Jackson 2.21.4: CVE-2026-89407, -89425, -68497, -91776, -91777 (negação de serviço). Corrigidos na 2.21.7. -->
+        <jackson-bom.version>2.21.7</jackson-bom.version>
     </properties>
 
     <dependencies>

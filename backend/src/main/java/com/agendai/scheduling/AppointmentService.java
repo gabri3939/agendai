@@ -17,6 +17,7 @@ import com.agendai.scheduling.dto.SchedulingDtos.AppointmentView;
 import com.agendai.scheduling.dto.SchedulingDtos.BookingRequest;
 import com.agendai.scheduling.dto.SchedulingDtos.RescheduleRequest;
 import com.agendai.security.AuthUser;
+import com.agendai.security.audit.AuditTrail;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
@@ -58,12 +59,13 @@ public class AppointmentService {
     private final AvailabilityService availability;
     private final IdempotencyService idempotency;
     private final AppointmentViews views;
+    private final AuditTrail audit;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, AppointmentHistoryRepository history,
                               ProfessionalRepository professionals, BusinessMemberRepository members,
                               BusinessSettingsRepository settings, AvailabilityService availability,
-                              IdempotencyService idempotency, AppointmentViews views, Clock clock) {
+                              IdempotencyService idempotency, AppointmentViews views, AuditTrail audit, Clock clock) {
         this.appointments = appointments;
         this.history = history;
         this.professionals = professionals;
@@ -72,6 +74,7 @@ public class AppointmentService {
         this.availability = availability;
         this.idempotency = idempotency;
         this.views = views;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -227,6 +230,7 @@ public class AppointmentService {
         if (a.getCustomerId().equals(user.id())) {
             return Actor.CUSTOMER;
         }
+        audit.accessDenied(user, "appointment", a.getId(), "NOT_OWNER");
         throw notFound();
     }
 

@@ -101,6 +101,8 @@ app:
     contact-email: ${APP_CONTACT_EMAIL:contato@agendai.local}
     contact-per-ip-minute: 5
   security:
+    # Destino dos alertas de segurança (comportamento suspeito)
+    alert-email: ${APP_SECURITY_ALERT_EMAIL:seguranca@agendai.local}
     jwt:
       secret: ${JWT_SECRET}
       issuer: ${JWT_ISSUER:agendai-api}

@@ -75,6 +75,9 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-nao-responda@agendai.local}
       APP_CONTACT_EMAIL: ${APP_CONTACT_EMAIL:-contato@agendai.local}
+      APP_SECURITY_ALERT_EMAIL: ${APP_SECURITY_ALERT_EMAIL:-seguranca@agendai.local}
+      # Logs em JSON (Elastic Common Schema) para coletores como Loki, ELK ou CloudWatch.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       AI_PROVIDER: ${AI_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-opus-5-5}

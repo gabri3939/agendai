@@ -1,5 +1,7 @@
 package com.agendai.business;
 
+import com.agendai.security.audit.AuditTrail;
+import com.agendai.security.audit.SecurityEventType;
 import com.agendai.business.BusinessEnums.MemberRole;
 import com.agendai.business.access.BusinessAccess;
 import com.agendai.business.access.BusinessAccess.Membership;
@@ -49,10 +51,13 @@ public class BusinessService {
     private final BusinessAccess access;
     private final Clock clock;
 
+    private final AuditTrail audit;
+
     public BusinessService(BusinessRepository businesses, BusinessSettingsRepository settings,
                            BusinessWorkingHourRepository hours, BusinessMemberRepository members,
                            ProfessionalRepository professionals, UserRepository users, BusinessAccess access,
-                           Clock clock) {
+                           Clock clock, AuditTrail audit) {
+        this.audit = audit;
         this.businesses = businesses;
         this.settings = settings;
         this.hours = hours;
@@ -78,6 +83,7 @@ public class BusinessService {
         settings.save(BusinessSettings.defaults(business.getId(), now));
         hours.saveAll(defaultWeek(business.getId()));
         members.save(new BusinessMember(business.getId(), user.id(), MemberRole.ADMIN, now));
+        audit.admin(SecurityEventType.BUSINESS_CREATED, user, business.getId(), Map.of("slug", slug));
         return toResponse(business, MemberRole.ADMIN);
     }
 
@@ -99,6 +105,8 @@ public class BusinessService {
         if (in.status() != null && in.status() != business.getStatus()) {
             business.changeStatus(in.status(), now);
         }
+        audit.admin(SecurityEventType.BUSINESS_UPDATED, user, businessId,
+                Map.of("slug", business.getSlug(), "status", business.getStatus().name()));
         return toResponse(business, m.role());
     }
 
@@ -120,6 +128,9 @@ public class BusinessService {
         BusinessSettings s = settings.findById(businessId).orElseThrow(BusinessAccess::notFound);
         s.update(in.minAdvanceMinutes(), in.maxAdvanceDays(), in.cancelDeadlineMinutes(), in.slotStepMinutes(),
                 clock.instant());
+        audit.admin(SecurityEventType.BUSINESS_SETTINGS_UPDATED, user, businessId, Map.of(
+                "minAdvanceMinutes", in.minAdvanceMinutes(), "maxAdvanceDays", in.maxAdvanceDays(),
+                "cancelDeadlineMinutes", in.cancelDeadlineMinutes(), "slotStepMinutes", in.slotStepMinutes()));
         return toSettings(s);
     }
 
@@ -140,6 +151,7 @@ public class BusinessService {
                 .map(r -> new BusinessWorkingHour(businessId, r.dayOfWeek(), r.start(), r.end()))
                 .toList());
         hours.flush();
+        audit.admin(SecurityEventType.BUSINESS_HOURS_UPDATED, user, businessId, Map.of("ranges", ranges.size()));
         return hoursOf(businessId);
     }
 
@@ -183,6 +195,8 @@ public class BusinessService {
         professionals.findByBusinessIdAndUserId(businessId, memberUserId)
                 .ifPresent(p -> p.unlinkUser(clock.instant()));
         members.delete(member);
+        audit.admin(SecurityEventType.MEMBER_REMOVED, user, businessId,
+                Map.of("memberUserId", memberUserId, "role", member.getRole().name()));
     }
 
     // ------------------------------------------------------------ helpers

@@ -1,0 +1,11 @@
+# Achados avaliados e considerados NÃO APLICÁVEIS ao AgendAI.
+# Revisar a cada atualização; a correção definitiva é migrar para o Spring Boot 4 (Spring Framework 7).
+# Detalhes em docs/security-report.md (seção "Vulnerabilidades").
+
+# Spring MVC: RCE com XsltView e mapeamento "/**" renderizando views.
+# O AgendAI é só API REST (@RestController): não há XsltView, ViewResolver nem ModelAndView.
+CVE-2026-47884
+
+# Spring MVC/WebFlux: corrupção de stream em Server-Sent Events com fragmentos de view.
+# O AgendAI não usa SSE (SseEmitter, text/event-stream) nem fragmentos de view.
+CVE-2026-47890

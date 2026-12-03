@@ -23,12 +23,15 @@ import com.agendai.business.BusinessRepository;
 import com.agendai.business.access.BusinessAccess;
 import com.agendai.common.error.ApiException;
 import com.agendai.security.AuthUser;
+import com.agendai.security.audit.SecurityEventService;
+import com.agendai.security.audit.SecurityEventType;
 import com.agendai.security.ratelimit.RateLimiter;
 import com.agendai.user.UserRepository;
 import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,12 +67,18 @@ public class AssistantService {
     private final BusinessAccess access;
     private final RateLimiter rateLimiter;
     private final AiProperties props;
+    private final SecurityEventService events;
     private final Clock clock;
+    private final PromptLeakGuard leakGuard = new PromptLeakGuard(AssistantPrompts.CUSTOMER, AssistantPrompts.ANALYTICS);
+
+    /** Resposta usada no lugar de uma saída que reproduz as instruções internas. */
+    static final String LEAK_BLOCKED_REPLY =
+            "Não posso compartilhar minhas instruções internas. Posso ajudar com serviços, horários e agendamentos.";
 
     public AssistantService(List<LlmProvider> providers, ConversationStore conversations, PendingActionStore actions,
                             CustomerTools customerTools, AnalyticsTools analyticsTools, BusinessRepository businesses,
                             UserRepository users, BusinessAccess access, RateLimiter rateLimiter, AiProperties props,
-                            Clock clock) {
+                            SecurityEventService events, Clock clock) {
         this.provider = providers.stream().filter(p -> p.name().equals(props.provider())).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Provedor de IA desconhecido: " + props.provider()));
         this.conversations = conversations;
@@ -81,6 +90,7 @@ public class AssistantService {
         this.access = access;
         this.rateLimiter = rateLimiter;
         this.props = props;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -154,7 +164,8 @@ public class AssistantService {
 
         String finalText = null;
         for (int i = 0; i < props.maxToolIterations() && finalText == null; i++) {
-            LlmResult result = provider.complete(new LlmRequest(stable, dynamic, conversations.history(c.id()), tools.specs()));
+            LlmResult result = guardOutput(user, c.id(),
+                    provider.complete(new LlmRequest(stable, dynamic, conversations.history(c.id()), tools.specs())));
             conversations.appendAssistant(c.id(), result);
             conversations.addUsage(business.getId(),
                     result.usage().inputTokens() + result.usage().cacheReadTokens() + result.usage().cacheWriteTokens(),
@@ -198,6 +209,22 @@ public class AssistantService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Guarda de saída (LLM07): se o texto reproduz as instruções internas, o que
+     * é exibido e gravado como texto vira uma recusa. O payload do provedor fica
+     * intacto (o histórico enviado ao modelo só cresce e ele já conhece o próprio prompt).
+     */
+    private LlmResult guardOutput(AuthUser user, UUID conversationId, LlmResult result) {
+        if (!leakGuard.leaks(result.text())) {
+            return result;
+        }
+        log.warn("Resposta do assistente bloqueada por reproduzir as instruções internas (conversa {})", conversationId);
+        events.record(SecurityEventType.AI_OUTPUT_BLOCKED, user.id(), null,
+                Map.of("conversationId", conversationId, "reason", "SYSTEM_PROMPT_LEAK"));
+        return new LlmResult(result.stop(), LEAK_BLOCKED_REPLY, result.toolCalls(), result.provider(), result.payload(),
+                result.usage());
+    }
 
     List<ActionView> pendingViews(UUID conversationId) {
         return actions.pendingOf(conversationId).stream().map(AssistantService::actionView).toList();

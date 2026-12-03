@@ -91,6 +91,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | L5 | LLM05/08 | Acesso excessivo do modelo a dados | Ferramentas de escopo mínimo; sem SQL; análise só para ADMIN, revalidado a cada mensagem | ✅ testado |
 | L6 | LLM10 | Consumo descontrolado (custo/DoS) | Rate limit por usuário, teto mensal de tokens por negócio, limite de iterações, tamanho de mensagem e conversa, uma mensagem por vez | ✅ testado |
 | L7 | LLM07 | Vazamento da chave da API | Chave só em variável de ambiente do backend; nunca exposta ao frontend nem logada | ✅ |
+| L8 | LLM07 | Modelo revela o prompt de sistema sob pedido do usuário | Guarda de saída compara a resposta com as instruções e troca por recusa; evento `AI_OUTPUT_BLOCKED` | ✅ encontrado pelo red team, corrigido e testado |
 | I9 | Info disclosure | Swagger/Actuator/stack expostos em produção | Nginx só repassa `/api/`; backend sem porta publicada; Actuator só `health` | ✅ verificado no Docker |
 | E7 | Elevation | Fuga do contêiner / escalada no host | Usuários sem root, `read_only`, `cap_drop: ALL`, `no-new-privileges` | ✅ configurado |
 | I10 | Info disclosure | Exportar dados de outra pessoa (LGPD) | Identidade só do token, sem parâmetro de id; resposta `no-store` | ✅ testado |

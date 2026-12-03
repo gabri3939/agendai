@@ -1,5 +1,7 @@
 package com.agendai.scheduling;
 
+import com.agendai.security.audit.AuditTrail;
+import com.agendai.security.audit.SecurityEventType;
 import com.agendai.business.Business;
 import com.agendai.business.BusinessRepository;
 import com.agendai.business.access.BusinessAccess;
@@ -54,10 +56,13 @@ public class AgendaService {
     private final AppointmentViews views;
     private final Clock clock;
 
+    private final AuditTrail audit;
+
     public AgendaService(AppointmentRepository appointments, AppointmentHistoryRepository history,
                          ScheduleBlockRepository blocks, ProfessionalRepository professionals,
                          BusinessRepository businesses, UserRepository users, BusinessAccess access,
-                         AppointmentService appointmentService, AppointmentViews views, Clock clock) {
+                         AppointmentService appointmentService, AppointmentViews views, Clock clock, AuditTrail audit) {
+        this.audit = audit;
         this.appointments = appointments;
         this.history = history;
         this.blocks = blocks;
@@ -180,6 +185,8 @@ public class AgendaService {
             throw e;
         }
         ZoneId zone = businesses.findById(businessId).orElseThrow(BusinessAccess::notFound).zoneId();
+        audit.admin(SecurityEventType.SCHEDULE_BLOCK_CREATED, user, businessId,
+                Map.of("blockId", block.getId(), "professionalId", p.getId()));
         return new AgendaBlock(block.getId(), new Ref(p.getId(), p.getName()), block.getStartsAt().atZone(zone).toOffsetDateTime(),
                 block.getEndsAt().atZone(zone).toOffsetDateTime(), block.getReason());
     }
@@ -192,6 +199,8 @@ public class AgendaService {
                 .orElseThrow(BusinessAccess::notFound);
         access.requireAdminOrSelf(user, p);
         blocks.delete(block);
+        audit.admin(SecurityEventType.SCHEDULE_BLOCK_DELETED, user, businessId,
+                Map.of("blockId", blockId, "professionalId", p.getId()));
     }
 
     private static String sqlState(Throwable e) {

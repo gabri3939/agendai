@@ -21,3 +21,7 @@ frontend/*.local
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Backups locais do banco (criptografados, mas nunca no Git)
+backups/
+*.dump.gpg

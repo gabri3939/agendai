@@ -185,6 +185,7 @@ Todas estão documentadas em [`.env.example`](.env.example). Principais:
 | `COOKIE_SECURE` | `true` com HTTPS; `false` só para acessar por HTTP fora de `localhost` |
 | `APP_PUBLIC_URL` / `WEB_PUBLIC_URL` | URL do site usada nos links de e-mail e na lista de origens do CORS |
 | `APP_CONTACT_EMAIL` | Caixa que recebe o canal de contato e os pedidos LGPD |
+| `APP_SECURITY_ALERT_EMAIL` | Destino dos alertas de comportamento suspeito |
 | `VITE_LEGAL_CONTROLLER` | Razão social e CNPJ do controlador, exibidos nas políticas (usado no build do frontend) |
 | `MAIL_*` | Servidor SMTP (Mailpit em desenvolvimento) |
 | `ANTHROPIC_API_KEY`, `AI_*` | Assistente de IA (ver abaixo) |
@@ -217,7 +218,7 @@ primeira vez. Para recriar o banco do zero: `docker compose down -v`. **Isso apa
 ## Testes
 
 ```bash
-cd backend && ./mvnw test     # 177 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
+cd backend && ./mvnw test     # 187 testes, 2 opcionais (Testcontainers sobe um PostgreSQL real; precisa do Docker)
 cd frontend && npm test       # 41 testes
 ```
 
@@ -346,11 +347,27 @@ Erros seguem o formato **Problem Details (RFC 9457)** com um `code` estável:
 - [Modelo de ameaças (STRIDE)](docs/threat-model.md): ativos, limites de confiança, ameaças e status de cada controle.
 - [Controles de segurança](docs/security-controls.md): referência OWASP ASVS / API Top 10 / LLM Top 10,
   como cada controle foi verificado e as limitações conhecidas.
+- [Relatório de segurança](docs/security-report.md): modelo de ameaças, controles, resultados dos testes
+  (ZAP, Trivy, Semgrep, red team da IA), falhas encontradas e corrigidas, riscos residuais e recomendações.
+- [Resposta a incidentes](docs/incident-response.md) e [backup e recuperação](docs/backup.md).
 
 Resumo: senhas com Argon2id; sessão em cookies HttpOnly/Secure/SameSite=Strict, com renovação rotativa e
 detecção de reuso de token; CSRF; autorização por negócio com 404 para quem não é membro; FKs compostas;
 banco com privilégio mínimo; restrição de exclusão contra reservas sobrepostas; rate limiting; CSP estrita;
-contêineres sem root e somente leitura; IA que só propõe ações.
+contêineres sem root e somente leitura; IA que só propõe ações; auditoria de ações administrativas, acessos
+negados e abuso, com alertas automáticos; backup criptografado com teste de restauração.
+
+**Verificações automáticas no CI:** testes, `npm audit`, Trivy (dependências, segredos, configuração e
+imagens), Semgrep (OWASP Top 10, Java, React, segredos, Dockerfile, Nginx, GitHub Actions) e Dependabot.
+
+```bash
+# Red team da IA contra um modelo local real (Ollama), opcional
+cd backend && ./mvnw test -Dtest=AiRedTeamIT -Dai.redteam=true
+
+# Backup criptografado e teste de restauração
+BACKUP_PASSPHRASE_FILE=~/agendai-backup.pass infra/backup/backup.sh ./backups
+BACKUP_PASSPHRASE_FILE=~/agendai-backup.pass infra/backup/restore-check.sh backups/agendai-AAAAmmdd-HHMMSS.dump.gpg
+```
 
 ---
 

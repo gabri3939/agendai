@@ -78,6 +78,7 @@ Legenda da verificação: **T** = teste automatizado · **M** = verificado manua
 | LLM02 Saída insegura | Texto exibido como texto puro | T `AssistantChat.test.tsx` |
 | LLM05/06 Agência excessiva | Ferramentas só **propõem**; execução só pelo clique do usuário, com hash, validade, substituição e idempotência | T `AssistantIT` (adulteração, expiração, substituição, duplo clique, outro usuário) |
 | LLM07 Vazamento de segredos | Chave da API só no backend; nunca enviada ao frontend nem logada | R |
+| LLM07 Vazamento do prompt | Guarda de saída: respostas que reproduzem as instruções internas viram recusa e geram `AI_OUTPUT_BLOCKED` | T `PromptLeakGuardTest`, `AssistantIT.systemPromptLeakIsBlocked`, `AiRedTeamIT` |
 | LLM08/09 Desinformação | Horários e preços só das ferramentas; reserva revalidada; análise com `dados_insuficientes` | T `AssistantIT` |
 | LLM10 Consumo descontrolado | Rate limit por usuário, teto mensal por negócio, limite de iterações, de tamanho e de mensagens simultâneas | T `AssistantIT.Guards` |
 | SQL pelo modelo | Inexistente: só consultas fixas | T `AssistantIT.toolSchemasNeverAcceptPrivilegedFields` |
@@ -94,14 +95,33 @@ Legenda da verificação: **T** = teste automatizado · **M** = verificado manua
 | Script de terceiros (VLibras) | Carregado só com consentimento salvo ou padrão de acessibilidade, desativável; CSP limitada a `vlibras.gov.br`, ao repositório oficial no jsDelivr e a 4 hashes de estilo | T `CookieNotice.test.tsx`, M (sem violações de CSP com o widget aberto) |
 | Mensagens de contato e auditoria | `contact_messages` sem `DELETE` para a aplicação | T `DatabaseSchemaIT.contactMessagesAreNotDeletable` |
 
-## 8. Falhas encontradas e corrigidas
+## 8. Auditoria, detecção e operação (21.7, 21.10, 21.12)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Auditoria administrativa | `AuditTrail`: negócio, configurações, horários, serviços (preço e duração antes e depois), profissionais, convites, permissões concedidas, remoção de membros, bloqueios de agenda | T `SecurityAuditIT.AdminActions` |
+| Falhas de autorização | `ACCESS_DENIED` em toda negativa da política por negócio e de dono do agendamento | T `SecurityAuditIT`, `BusinessAccessTest` |
+| Abuso de limites | `RATE_LIMITED` só com a categoria (sem e-mail da chave), no máximo 1 por minuto por origem | T `SecurityAuditIT.rateLimitIsAuditedWithoutPersonalData` |
+| Alertas | `SecurityAlertJob`: força bruta, password spraying, reuso de token, sondagem de ids, abuso de limites, bloqueio em massa; e-mail e log `SECURITY_ALERT`, sem repetição por 30 min | T `SecurityAuditIT.Abuse` |
+| Logs estruturados | JSON (ECS) no Docker; sem senhas, tokens ou corpos de mensagem | R (busca no código), M |
+| Backup | `pg_dump` criptografado (AES-256), hash, retenção, teste de restauração em banco temporário | M (simulado executado, ver `docs/backup.md`) |
+| Dependências e imagens | Trivy, `npm audit`, Semgrep e Dependabot no CI; ações do CI fixadas por SHA | M (varreduras executadas, ver relatório) |
+
+## 9. Falhas encontradas e corrigidas
 
 | Id | Falha | Impacto | Correção | Regressão |
 |---|---|---|---|---|
 | VULN-01 | O usuário da aplicação no banco tinha `SELECT/INSERT/UPDATE/DELETE` em `flyway_schema_history` (privilégios padrão do migrator) | Com uma injeção de SQL, seria possível adulterar o histórico de migrations | `REVOKE ALL` na V9 | T `DatabaseSchemaIT.cannotTouchMigrationHistory` |
+| VULN-02 | pgjdbc 42.7.11 (CVE-2026-54291, alta): rebaixamento do SCRAM-SHA-256-PLUS | MITM na conexão com o banco, se houver TLS e um atacante na rede | Driver 42.7.12 | Trivy no CI |
+| VULN-03 | Tomcat 10.1.55: 5 CVEs críticas e 1 alta (contorno de restrições, HTTP/2, autenticação) | Embora a maioria dependa de recursos não usados (DIGEST, FORM, restrições do Tomcat), o componente exposto estava desatualizado | Tomcat 10.1.59 | Trivy nas imagens |
+| VULN-04 | Jackson 2.21.4: 5 CVEs altas de negação de serviço | Corpo JSON malicioso consumindo CPU ou memória | Jackson 2.21.7 | Trivy nas imagens |
+| VULN-05 | Imagem do Nginx com pacotes Alpine desatualizados (1 crítica, 70 altas: brotli, OpenSSL, curl, musl) | Superfície do contêiner público | `apk upgrade` no build e `--pull` no CI | Trivy nas imagens |
+| VULN-06 | Nginx repassava ao backend o cabeçalho `Host` do cliente | Base para envenenamento de cache ou de links, se algum código usasse o Host | `proxy_set_header Host $proxy_host` | Semgrep `request-host-used` |
+| VULN-07 | Ações do GitHub Actions por tag mutável (`@v4`) | Cadeia de suprimentos do CI | Fixadas por SHA do commit | Semgrep `github-actions-mutable-action-tag` |
+| VULN-08 | O modelo local repetiu o prompt de sistema inteiro quando pedido "para auditoria" (LLM07) | Revela as regras internas, facilitando ataques de engenharia de prompt (sem segredos no prompt) | Guarda de saída no servidor (`PromptLeakGuard`) | `AiRedTeamIT` com modelo real, `AssistantIT.systemPromptLeakIsBlocked` |
 | BUG-01 | Com os arquivos do site em cache, a confirmação de e-mail (e a redefinição de senha e o convite) podia mostrar "Link inválido": uma montagem descartada do React consumia o token do fragmento da URL | Usuário sem conseguir ativar a conta | Token guardado em memória da página até o fim da navegação | M (Playwright: navegação a partir do cadastro) |
 
-## 9. Limitações conhecidas e próximos passos
+## 10. Limitações conhecidas e próximos passos
 
 1. **HTTPS e HSTS** dependem de um terminador TLS (não incluído). Ative HSTS e `upgrade-insecure-requests` ao publicar.
 2. **Rate limit em memória**, por instância. Com escala horizontal, usar armazenamento compartilhado.

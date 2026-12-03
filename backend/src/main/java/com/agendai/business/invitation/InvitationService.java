@@ -1,5 +1,7 @@
 package com.agendai.business.invitation;
 
+import com.agendai.security.audit.AuditTrail;
+import com.agendai.security.audit.SecurityEventType;
 import com.agendai.business.Business;
 import com.agendai.business.BusinessEnums.MemberRole;
 import com.agendai.business.BusinessMember;
@@ -19,6 +21,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -47,9 +50,12 @@ public class InvitationService {
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
 
+    private final AuditTrail audit;
+
     public InvitationService(InvitationRepository invitations, BusinessRepository businesses,
                              BusinessMemberRepository members, ProfessionalRepository professionals,
-                             BusinessAccess access, ApplicationEventPublisher publisher, Clock clock) {
+                             BusinessAccess access, ApplicationEventPublisher publisher, Clock clock, AuditTrail audit) {
+        this.audit = audit;
         this.invitations = invitations;
         this.businesses = businesses;
         this.members = members;
@@ -83,8 +89,11 @@ public class InvitationService {
         Business business = businesses.findById(businessId).orElseThrow(BusinessAccess::notFound);
         String email = EmailNormalizer.normalize(in.email());
         String raw = SecureTokens.generate();
-        invitations.save(new Invitation(businessId, email, in.role(), in.professionalId(), SecureTokens.sha256Hex(raw),
-                user.id(), now.plus(TTL), now));
+        Invitation saved = invitations.save(new Invitation(businessId, email, in.role(), in.professionalId(),
+                SecureTokens.sha256Hex(raw), user.id(), now.plus(TTL), now));
+        // Sem o e-mail convidado no registro (dado pessoal de terceiro): só o id e o papel.
+        audit.admin(SecurityEventType.INVITATION_SENT, user, businessId,
+                Map.of("invitationId", saved.getId(), "role", in.role().name()));
         publisher.publishEvent(new InvitationCreated(email, business.getName(), in.role(), raw));
     }
 
@@ -105,6 +114,7 @@ public class InvitationService {
                 .orElseThrow(BusinessAccess::notFound);
         if (inv.isPending(clock.instant())) {
             inv.revoke(clock.instant());
+            audit.admin(SecurityEventType.INVITATION_REVOKED, user, businessId, Map.of("invitationId", invitationId));
         }
     }
 
@@ -141,6 +151,9 @@ public class InvitationService {
         }
         inv.accept(user.id(), now);
         MemberRole finalRole = members.findById(key).map(BusinessMember::getRole).orElse(inv.getRole());
+        // Concessão de permissão: quem ganhou acesso, com qual papel e por qual convite.
+        audit.admin(SecurityEventType.PERMISSION_GRANTED, user, business.getId(),
+                Map.of("invitationId", inv.getId(), "role", finalRole.name()));
         return new AcceptedInvitation(business.getId(), business.getName(), finalRole, professionalId);
     }
 

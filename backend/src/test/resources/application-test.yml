@@ -3,6 +3,9 @@ app:
     allowed-origins: http://localhost:5173
   public-url: http://localhost:5173
   security:
+    # Os testes chamam a varredura de alertas diretamente (sem execução agendada).
+    alert-initial-delay: 24h
+    alert-scan-interval: 24h
     jwt:
       # chave exclusiva de teste (48 bytes aleatórios em Base64)
       secret: dGVzdC1vbmx5LWtleS1kby1ub3QtdXNlLWluLXByb2QtMDEyMzQ1Njc4OWFiY2RlZg==

@@ -1,5 +1,7 @@
 package com.agendai.catalog;
 
+import com.agendai.security.audit.AuditTrail;
+import com.agendai.security.audit.SecurityEventType;
 import com.agendai.business.access.BusinessAccess;
 import com.agendai.business.access.BusinessAccess.Membership;
 import com.agendai.catalog.dto.CatalogDtos.ProfessionalInput;
@@ -43,9 +45,12 @@ public class CatalogService {
     private final BusinessAccess access;
     private final Clock clock;
 
+    private final AuditTrail audit;
+
     public CatalogService(ProfessionalRepository professionals, ProfessionalWorkingHourRepository professionalHours,
                           ServiceItemRepository services, ProfessionalServiceLinks links, BusinessAccess access,
-                          Clock clock) {
+                          Clock clock, AuditTrail audit) {
+        this.audit = audit;
         this.professionals = professionals;
         this.professionalHours = professionalHours;
         this.services = services;
@@ -76,6 +81,7 @@ public class CatalogService {
         Professional p = professionals.saveAndFlush(new Professional(businessId, in.name().strip(),
                 blankToNull(in.specialty()), blankToNull(in.bio()), in.active() == null || in.active(), clock.instant()));
         links.replaceServicesOf(businessId, p.getId(), serviceIds);
+        audit.admin(SecurityEventType.PROFESSIONAL_CREATED, user, businessId, Map.of("professionalId", p.getId()));
         return toResponse(p, List.copyOf(serviceIds), user);
     }
 
@@ -93,6 +99,8 @@ public class CatalogService {
             replaceServices(businessId, p, in.serviceIds());
         }
         professionals.flush();
+        audit.admin(SecurityEventType.PROFESSIONAL_UPDATED, user, businessId,
+                Map.of("professionalId", p.getId(), "active", p.isActive(), "by", m.isAdmin() ? "ADMIN" : "SELF"));
         return toResponse(p, links.servicesByProfessional(businessId).getOrDefault(p.getId(), List.of()), user);
     }
 
@@ -103,6 +111,8 @@ public class CatalogService {
         Professional p = loadProfessional(businessId, professionalId);
         access.requireAdminOrSelf(user, p);
         replaceServices(businessId, p, serviceIds);
+        audit.admin(SecurityEventType.PROFESSIONAL_UPDATED, user, businessId,
+                Map.of("professionalId", p.getId(), "services", serviceIds.size()));
         return toResponse(p, List.copyOf(serviceIds), user);
     }
 
@@ -124,6 +134,8 @@ public class CatalogService {
                 .map(r -> new ProfessionalWorkingHour(businessId, professionalId, r.dayOfWeek(), r.start(), r.end()))
                 .toList());
         professionalHours.flush();
+        audit.admin(SecurityEventType.PROFESSIONAL_HOURS_UPDATED, user, businessId,
+                Map.of("professionalId", professionalId, "ranges", ranges.size()));
         return hoursOf(professionalId);
     }
 
@@ -158,6 +170,8 @@ public class CatalogService {
         requireProfessionalsOfBusiness(businessId, pros);
         ServiceItem s = services.saveAndFlush(new ServiceItem(businessId, toData(in, true), clock.instant()));
         links.replaceProfessionalsOf(businessId, s.getId(), pros);
+        audit.admin(SecurityEventType.SERVICE_CREATED, user, businessId, Map.of("serviceId", s.getId(),
+                "priceCents", s.getPriceCents(), "durationMinutes", s.getDurationMinutes()));
         return toResponse(s, List.copyOf(pros));
     }
 
@@ -168,8 +182,14 @@ public class CatalogService {
         if (services.existsByBusinessIdAndNameIgnoreCaseAndIdNot(businessId, in.name().strip(), serviceId)) {
             throw duplicateName();
         }
+        Map<String, Object> before = Map.of("priceCents", s.getPriceCents(), "durationMinutes", s.getDurationMinutes(),
+                "bufferMinutes", s.getBufferMinutes(), "active", s.isActive());
         s.update(toData(in, s.isActive()), clock.instant());
         services.flush();
+        // Mudança de preço e duração é sensível: o registro guarda o antes e o depois.
+        audit.admin(SecurityEventType.SERVICE_UPDATED, user, businessId, Map.of("serviceId", serviceId, "before", before,
+                "after", Map.of("priceCents", s.getPriceCents(), "durationMinutes", s.getDurationMinutes(),
+                        "bufferMinutes", s.getBufferMinutes(), "active", s.isActive())));
         if (in.professionalIds() != null) {
             requireProfessionalsOfBusiness(businessId, in.professionalIds());
             links.replaceProfessionalsOf(businessId, serviceId, in.professionalIds());
