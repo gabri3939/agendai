@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 6 (assistente de IA).
+> Última revisão: Etapa 7 (dashboard, Docker e endurecimento). Controles e verificação: [security-controls.md](security-controls.md).
 
 ## 1. Ativos
 
@@ -70,7 +70,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | I5 | Info disclosure | Vazamento de dados entre conversas/usuários da IA | Conversa vinculada a `(user_id, business_id)`; consultas sempre pelo dono; ação de outra conversa → 404 | ✅ testado (`AssistantIT`) |
 | D1 | DoS | Abuso de `/availability`, reservas em massa e da IA | Rate limit por IP/usuário; 1 dia por consulta; busca de próximos horários limitada a 31 dias/10 itens; máx. 5 reservas futuras por cliente e negócio; agenda até 31 dias; orçamento de tokens da IA (E6) | ✅ (IA: E6) |
 | D2 | DoS | Consultas lentas travando conexões | `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` no papel do app | ✅ |
-| D3 | DoS | Corpos de requisição gigantes | Limites de tamanho (Tomcat/Nginx), multipart desabilitado | 🟡 |
+| D3 | DoS | Corpos de requisição gigantes e rajadas | Corpo ≤ 64 KB no Nginx e no Tomcat, multipart desabilitado, `limit_req` na borda | ✅ verificado (413) |
 | E1 | Elevation | Cliente/profissional executa ação de admin (BFLA) | Deny-by-default + papel **por negócio**; profissional só altera o próprio perfil/agenda | ✅ testado (`TenantIsolationIT`) |
 | E5 | Elevation | Convite usado por outra pessoa / rebaixamento de admin | Convite só aceito pela conta com o e-mail convidado; uso único; 7 dias; revogável; convite nunca rebaixa ADMIN | ✅ testado (`InvitationIT`) |
 | E6 | Elevation | Negócio sem administrador (remoção concorrente) | Lock do negócio (`FOR UPDATE`) + regra do último admin | ✅ |
@@ -89,6 +89,8 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | L5 | LLM05/08 | Acesso excessivo do modelo a dados | Ferramentas de escopo mínimo; sem SQL; análise só para ADMIN, revalidado a cada mensagem | ✅ testado |
 | L6 | LLM10 | Consumo descontrolado (custo/DoS) | Rate limit por usuário, teto mensal de tokens por negócio, limite de iterações, tamanho de mensagem e conversa, uma mensagem por vez | ✅ testado |
 | L7 | LLM07 | Vazamento da chave da API | Chave só em variável de ambiente do backend; nunca exposta ao frontend nem logada | ✅ |
+| I9 | Info disclosure | Swagger/Actuator/stack expostos em produção | Nginx só repassa `/api/`; backend sem porta publicada; Actuator só `health` | ✅ verificado no Docker |
+| E7 | Elevation | Fuga do contêiner / escalada no host | Usuários sem root, `read_only`, `cap_drop: ALL`, `no-new-privileges` | ✅ configurado |
 | L2 | LLM06 | IA executa ação sem consentimento | Ferramentas só PROPÕEM; execução apenas por `POST …/confirm` do próprio usuário, com hash do payload, validade de 10 min, proposta nova expira a anterior e idempotência | ✅ testado (adulteração, expiração, substituição, duplo clique) |
 | L3 | LLM09 | IA inventa horários/preços | Horários só de `consultar_disponibilidade`; reserva revalidada; cartão e atalhos montados com dados do servidor | ✅ testado |
 

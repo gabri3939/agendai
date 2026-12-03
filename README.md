@@ -1,206 +1,327 @@
 # AgendAI
 
-Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
-com assistente de IA que consulta a disponibilidade real e agenda por conversa.
+**Plataforma de agendamento inteligente para pequenos negócios** (barbearias, salões, clínicas, estúdios e
+profissionais autônomos). O cliente agenda pelo site ou **conversando com um assistente de IA** que consulta a
+disponibilidade real; o negócio gerencia serviços, equipe, agenda e indicadores.
 
-> **Status:** Etapas 1 a 6 concluídas: agendamento completo, frontend responsivo e assistente de IA.
-> O README completo (API, IA, exemplos) chega na Etapa 7.
+Projeto full-stack completo, feito com foco em **consistência de dados, segurança e experiência do usuário**.
 
-## Stack
+---
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Como executar](#como-executar)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Banco de dados e migrations](#banco-de-dados-e-migrations)
+- [Testes](#testes)
+- [Assistente de IA: configuração](#assistente-de-ia-configuração)
+- [API REST: exemplos](#api-rest-exemplos)
+- [Segurança](#segurança)
+- [Decisões e limitações](#decisões-e-limitações)
+
+---
+
+## Funcionalidades
+
+**Clientes**
+- Cadastro com confirmação de e-mail, login, recuperação de senha, perfil e dispositivos conectados.
+- Busca de negócios e página pública com serviços, equipe e horários.
+- Agendamento em etapas: serviço → profissional (ou "primeiro disponível") → data → horário → confirmação.
+- Meus agendamentos: cancelar e remarcar dentro do prazo definido pelo negócio.
+- **Assistente de IA**: "quero um corte amanhã depois das 15h". Consulta horários reais, propõe e só agenda
+  depois que o cliente **confirma** num cartão.
+
+**Profissionais**
+- Perfil, expediente com intervalos, serviços oferecidos.
+- Agenda diária (linha do tempo) e semanal, bloqueios de agenda, registro de "concluído" ou "não compareceu".
+
+**Administradores**
+- Dados do negócio, horário de funcionamento, regras (antecedência mínima e máxima, prazo de cancelamento,
+  intervalo entre horários).
+- Serviços (preço, duração, intervalo após o atendimento), profissionais e equipe por convite.
+- **Dashboard**: agendamentos, confirmados, cancelamentos, faturamento estimado, taxa de ocupação, evolução
+  diária, serviços mais procurados, horários e dias de maior demanda, com comparação ao período anterior.
+- **Análise com IA**: "quais serviços tiveram maior procura neste mês?", respondida com os dados reais.
+
+**Garantias de consistência**
+- Nenhuma reserva sobreposta, **mesmo com requisições simultâneas** (testado com threads concorrentes).
+- Preço, duração e status nunca vêm do cliente; reenvios não duplicam reservas (idempotência).
+
+---
+
+## Tecnologias
 
 | Camada | Tecnologias |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Web, Data JPA/Hibernate, Spring Security, Bean Validation, Flyway, Springdoc OpenAPI |
-| Banco | PostgreSQL 16 (`btree_gist`, `citext`) |
+| Backend | Java 21, Spring Boot 3.5, Spring Web, Spring Data JPA / Hibernate, Spring Security (JWT via OAuth2 Resource Server), Bean Validation, Flyway, Springdoc OpenAPI, Bucket4j, SDK oficial da Anthropic |
+| Banco | PostgreSQL 16 (`btree_gist`, `citext`, restrições de exclusão) |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, React Hook Form, Zod, Lucide |
-| Testes | JUnit 5, Mockito, Testcontainers (Postgres real), Vitest, Testing Library |
-| Infra | Docker Compose, Mailpit (e-mail de desenvolvimento) |
+| Testes | JUnit 5, Mockito, Testcontainers (PostgreSQL real), Spring MockMvc, Vitest, Testing Library |
+| Infra | Docker, Docker Compose, Nginx (sem root), Mailpit (e-mail de desenvolvimento), GitHub Actions |
 
-## Estrutura
+---
+
+## Arquitetura
+
+```
+ Navegador (React SPA)
+      │  mesma origem (cookies HttpOnly + CSRF)
+      ▼
+ ┌──────────────────────────┐
+ │ Nginx (frontend)         │  arquivos estáticos, CSP e cabeçalhos de segurança,
+ │                          │  limite de taxa, proxy de /api
+ └─────────────┬────────────┘
+               ▼  rede interna do Docker (o backend não publica porta)
+ ┌──────────────────────────────────────────────────────────────┐
+ │ Spring Boot (monólito modular)                                │
+ │  security → controllers → services → repositories             │
+ │  ├─ auth / user          sessões, JWT, recuperação de senha   │
+ │  ├─ business / catalog   negócios, equipe, serviços, horários │
+ │  ├─ scheduling           disponibilidade, reservas, agenda    │
+ │  ├─ analytics            indicadores (consultas fixas)        │
+ │  └─ ai                   provedor de IA, ferramentas, ações   │
+ └─────────────┬──────────────────────────────┬─────────────────┘
+               ▼                              ▼
+     PostgreSQL 16                    API da Anthropic (Claude)
+     (usuário só com DML)             SMTP (Mailpit em desenvolvimento)
+```
+
+Estrutura de pastas:
 
 ```
 agendai/
-├── backend/          API Spring Boot (Maven Wrapper incluso)
-├── frontend/         SPA React + Vite
-├── infra/postgres/   script de criação dos papéis do banco (privilégio mínimo)
-├── docs/             modelo de ameaças (STRIDE) e ADRs
+├── backend/                  API (com.agendai.{auth,user,business,catalog,scheduling,analytics,ai,security,common,config})
+│   └── src/main/resources/db/migration   migrations Flyway V1–V8
+├── frontend/                 SPA (src/{app,api,components,features,lib}) + nginx/
+├── infra/postgres/init/      criação dos papéis do banco (privilégio mínimo)
+├── infra/dev/demo-data.sql   dados de demonstração para o dashboard
+├── docs/                     modelo de ameaças, controles de segurança, ADRs
+├── .github/workflows/ci.yml  testes do backend, frontend e build das imagens
 ├── docker-compose.yml
 └── .env.example
 ```
 
-## Pré-requisitos
+Decisões detalhadas em [`docs/adr/`](docs/adr): prevenção de conflitos (0001), versões e papéis do banco (0002),
+isolamento entre negócios (0003) e assistente de IA (0004).
 
-- JDK 21
-- Node.js 20+
-- Docker Desktop (o daemon precisa estar rodando, inclusive para os testes do backend)
+---
 
-## Configuração
+## Como executar
+
+### Pré-requisitos
+
+- **Docker Desktop** (com o daemon rodando)
+- Para desenvolver fora do Docker: **JDK 21** e **Node.js 20+**
+
+### 1. Configurar o ambiente
 
 ```bash
 cp .env.example .env
-# edite o .env e troque todos os valores "change-me" (use: openssl rand -base64 48)
+# Troque TODOS os valores "change-me". Para gerar segredos fortes:
+#   openssl rand -base64 48
 ```
 
-As portas padrão são Postgres **5432** e API **8080**. Se já estiverem em uso, altere `DB_PORT` e `SERVER_PORT`
-no `.env` e, no frontend, defina `VITE_DEV_API_TARGET` (ex.: `http://localhost:8081`).
-
-## Execução local
+### 2a. Rodar tudo com Docker (recomendado)
 
 ```bash
-# 1. Banco e e-mail
-docker compose up -d
-
-# 2. Backend: as migrations do Flyway rodam automaticamente na inicialização
-cd backend
-set -a && . ../.env && set +a        # carrega as variáveis (bash)
-./mvnw spring-boot:run
-
-# 3. Frontend
-cd frontend
-npm install
-npm run dev                          # http://localhost:5173
+docker compose up -d --build
 ```
 
-- Health check: `GET http://localhost:8080/actuator/health`
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Mailpit: `http://localhost:8025`
+- Aplicação: **http://localhost:8088** (porta definida por `WEB_PORT`)
+- E-mails de confirmação e redefinição de senha: **http://localhost:8025** (Mailpit)
 
-## Migrations
+As migrations rodam automaticamente quando o backend inicia.
 
-Ficam em `backend/src/main/resources/db/migration` e são aplicadas pelo Flyway com o usuário `agendai_migrator`.
-A aplicação conecta com `agendai_app`, que **não** executa DDL. Detalhes em [ADR-0002](docs/adr/0002-versoes-e-banco.md).
+Opcional, para ver o dashboard com dados:
+
+```bash
+# 1) crie sua conta e um negócio pela interface; 2) carregue a demonstração no negócio:
+docker compose exec -T postgres psql -U postgres -d agendai -v slug=SEU-SLUG -f - < infra/dev/demo-data.sql
+```
+
+### 2b. Desenvolvimento (backend e frontend fora do Docker)
+
+```bash
+docker compose up -d postgres mailpit       # só a infraestrutura
+
+cd backend
+set -a && . ../.env && set +a               # carrega as variáveis (bash/Git Bash)
+./mvnw spring-boot:run                       # API em http://localhost:${SERVER_PORT}
+
+cd frontend
+npm install
+npm run dev                                  # http://localhost:5173 (proxy de /api)
+```
+
+Em desenvolvimento ficam disponíveis o Swagger (`http://localhost:${SERVER_PORT}/swagger-ui.html`) e o
+health check (`/actuator/health`). Pelo Nginx do Docker eles **não** são expostos.
+
+Se a API não estiver na porta 8081, defina `VITE_DEV_API_TARGET` (ex.: `http://localhost:8080`) antes do `npm run dev`.
+
+---
+
+## Variáveis de ambiente
+
+Todas estão documentadas em [`.env.example`](.env.example). Principais:
+
+| Variável | Uso |
+|---|---|
+| `POSTGRES_SUPERUSER_PASSWORD` | Usada só na criação do banco; a aplicação nunca a utiliza |
+| `DB_MIGRATOR_USER/PASSWORD` | Dono do schema: o Flyway aplica as migrations com ele |
+| `DB_APP_USER/PASSWORD` | Usuário da aplicação: somente leitura e escrita de dados, sem DDL |
+| `DB_PORT`, `SERVER_PORT`, `WEB_PORT` | Portas locais (banco, API em desenvolvimento, site no Docker) |
+| `JWT_SECRET` | Chave HMAC (mín. 256 bits, Base64) dos tokens de acesso |
+| `COOKIE_SECURE` | `true` com HTTPS; `false` só para acessar por HTTP fora de `localhost` |
+| `APP_PUBLIC_URL` / `WEB_PUBLIC_URL` | URL do site usada nos links de e-mail e na lista de origens do CORS |
+| `MAIL_*` | Servidor SMTP (Mailpit em desenvolvimento) |
+| `ANTHROPIC_API_KEY`, `AI_*` | Assistente de IA (ver abaixo) |
+
+Nunca versione o `.env`: ele está no `.gitignore`.
+
+---
+
+## Banco de dados e migrations
+
+As migrations ficam em `backend/src/main/resources/db/migration` e são aplicadas pelo **Flyway** na
+inicialização, com o usuário `DB_MIGRATOR_USER`:
+
+| Versão | Conteúdo |
+|---|---|
+| V1 | Usuários |
+| V2 | Negócios, membros, configurações, horários, profissionais, serviços (FKs compostas por negócio) |
+| V3 | Bloqueios, agendamentos (**restrição de exclusão** contra sobreposição) e histórico imutável |
+| V4 | Refresh tokens, recuperação de senha, idempotência, eventos de segurança |
+| V5 | Conversas e ações pendentes do assistente, consumo de IA |
+| V6 | Verificação de e-mail e duração máxima da sessão |
+| V7 | Convites de equipe |
+| V8 | Eventos do assistente e trava de conversa |
+
+Os papéis do banco (`infra/postgres/init/01-roles.sh`) são criados quando o volume do Postgres é criado pela
+primeira vez. Para recriar o banco do zero: `docker compose down -v`. **Isso apaga os dados.**
+
+---
 
 ## Testes
 
 ```bash
-cd backend && ./mvnw test      # sobe um PostgreSQL real via Testcontainers
-cd frontend && npm test
+cd backend && ./mvnw test     # 157 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
+cd frontend && npm test       # 35 testes
 ```
 
-## Autenticação (Etapa 2)
+Destaques:
+- **Concorrência real** (`BookingConcurrencyIT`): 2 e 12 clientes no mesmo horário, sobreposição parcial,
+  "primeiro disponível" e mesma chave de idempotência em paralelo. O teste exige exatamente uma reserva e
+  nenhuma sobreposição no banco.
+- **Isolamento entre negócios** (`TenantIsolationIT`): acesso a dados de outro negócio (BOLA/BFLA),
+  ids cruzados, campos extras no corpo e remoção de membro.
+- **Segurança de sessão** (`AuthFlowIT`, `JwtValidationIT`, `RateLimitIT`): reuso de refresh token, JWT
+  forjado (`alg: none`, chave, emissor, audiência), CSRF, bloqueio de conta e limites de requisição.
+- **Assistente** (`AssistantIT`): ferramentas e banco reais com um modelo roteirizado que tenta ações indevidas.
+- **Banco** (`DatabaseSchemaIT`): restrições, privilégio mínimo e histórico somente inserção.
 
-| Endpoint | Descrição |
-|---|---|
-| `GET /api/v1/auth/csrf` | Emite o cookie `XSRF-TOKEN`. Todo `POST/PUT/DELETE` deve enviar o header `X-XSRF-TOKEN` com o mesmo valor |
-| `POST /api/v1/auth/register` | Cadastro. Resposta idêntica para e-mail novo ou existente; a conta é ativada pelo link enviado por e-mail |
-| `POST /api/v1/auth/verify-email` | Confirma o e-mail (`{"token"}`) |
-| `POST /api/v1/auth/resend-verification` | Reenvia o link de confirmação |
-| `POST /api/v1/auth/login` | Login. Define os cookies HttpOnly `agendai_at` (15 min) e `agendai_rt` (7 dias, rotativo) |
-| `POST /api/v1/auth/refresh` | Renova a sessão (rotação do refresh token, com detecção de reuso) |
-| `POST /api/v1/auth/logout` · `logout-all` | Encerra a sessão atual ou todas |
-| `POST /api/v1/auth/forgot-password` · `reset-password` | Recuperação de senha por token de uso único (30 min) |
-| `GET/PUT /api/v1/me` | Perfil (nome e telefone) e vínculos com negócios |
-| `POST /api/v1/me/password` | Troca de senha (exige a senha atual; encerra as outras sessões) |
-| `GET /api/v1/me/sessions` · `DELETE /api/v1/me/sessions/{id}` | Dispositivos conectados |
+O CI (`.github/workflows/ci.yml`) roda tudo isso e constrói as imagens Docker a cada push.
 
-Em desenvolvimento os e-mails (confirmação, redefinição) aparecem no Mailpit: `http://localhost:8025`.
-Em produção, use `COOKIE_SECURE=true` (HTTPS obrigatório).
+---
 
-## Negócios, profissionais e serviços (Etapa 3)
+## Assistente de IA: configuração
 
-Qualquer usuário pode criar um negócio e se torna **ADMIN** dele. Os papéis são **por negócio**:
-a mesma pessoa pode ser cliente em um lugar e profissional em outro.
+1. Crie uma chave de API no Console da Anthropic (https://platform.claude.com).
+2. No `.env`: `ANTHROPIC_API_KEY=...`
+3. Reinicie o backend (`docker compose up -d backend` ou reinicie o `mvnw`).
 
-| Endpoint | Quem pode |
-|---|---|
-| `POST /api/v1/businesses` | qualquer usuário autenticado (máx. 5 negócios) |
-| `GET/PUT /api/v1/businesses/{id}` · `/settings` · `/working-hours` | leitura: membros · escrita: ADMIN |
-| `GET/POST /businesses/{id}/services` · `PUT /services/{sid}` | leitura: membros · escrita (preço, duração): ADMIN |
-| `GET/POST /businesses/{id}/professionals` | leitura: membros · criação: ADMIN |
-| `PUT /professionals/{pid}` · `/working-hours` · `/services` | ADMIN ou o próprio profissional |
-| `GET /businesses/{id}/members` · `DELETE /members/{userId}` | ADMIN (o último admin não pode sair) |
-| `GET/POST /businesses/{id}/invitations` · `DELETE /invitations/{iid}` | ADMIN |
-| `POST /api/v1/invitations/accept` | a conta cujo e-mail foi convidado |
-| `GET /api/v1/public/businesses?q=&city=&category=&page=&size=` | público (somente negócios ativos) |
-| `GET /api/v1/public/businesses/{slug}` | público: horários, serviços e profissionais ativos |
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `AI_MODEL` | `claude-opus-5-5` | Modelo (ex.: `claude-sonnet-5-5` para reduzir custo) |
+| `AI_EFFORT` | `medium` | Profundidade de raciocínio: `low` · `medium` · `high` · `xhigh` · `max` |
+| `AI_REFUSAL_FALLBACK` | `true` | Em recusas de segurança, a API tenta outro modelo |
+| `AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS` | `2000000` | Teto mensal de tokens por negócio |
+| `AI_RATE_LIMIT_PER_MINUTE` | `10` | Mensagens por minuto por usuário |
 
-Profissionais e administradores entram no negócio por **convite por e-mail**, que não revela
-se o e-mail já tem conta. Detalhes do isolamento entre negócios: [ADR-0003](docs/adr/0003-isolamento-multi-tenant.md).
+Sem chave, tudo funciona, e o assistente mostra "Assistente indisponível". Para testar contra a API real
+(consome tokens): `cd backend && ./mvnw test -Dtest=LiveAnthropicIT -Dai.live=true`.
 
-## Agendamento (Etapa 4)
+Como funciona: [ADR-0004](docs/adr/0004-assistente-de-ia.md). A IA só usa ferramentas do backend, não recebe
+identidade nem negócio como argumento, e **nunca agenda ou cancela sozinha**: ela propõe, e o cliente
+confirma num cartão montado com dados do servidor.
 
-| Endpoint | Descrição |
-|---|---|
-| `GET /api/v1/public/businesses/{slug}/availability?serviceId=&date=&professionalId=` | Horários livres no dia (sem profissional = todos os aptos) |
-| `GET /api/v1/public/businesses/{slug}/availability/next?serviceId=&from=&limit=` | Próximos horários livres (até 10, em até 31 dias) |
-| `POST /api/v1/appointments` + header `Idempotency-Key` | Reserva. `409 SLOT_UNAVAILABLE` traz `alternatives` reais |
-| `GET /api/v1/me/appointments?scope=upcoming\|past` | Meus agendamentos |
-| `GET /api/v1/appointments/{id}` | Detalhe e histórico (cliente dono ou equipe) |
-| `POST /api/v1/appointments/{id}/cancel` · `/reschedule` | Cancelar/remarcar (cliente até o prazo do negócio; equipe até o início) |
-| `GET /api/v1/businesses/{id}/agenda?from=&to=&professionalId=` | Agenda da equipe (ADMIN: todos; profissional: a própria) |
-| `POST /businesses/{id}/professionals/{pid}/blocks` · `DELETE /businesses/{id}/blocks/{bid}` | Bloqueios de agenda |
-| `POST /businesses/{id}/appointments/{aid}/outcome` | Registrar `COMPLETED` ou `NO_SHOW` |
+---
 
-A disponibilidade considera funcionamento, expediente e intervalos, duração + intervalo do serviço,
-bloqueios, reservas existentes, antecedência mínima e máxima e o fuso do negócio. Os horários são
-devolvidos no fuso do negócio (ex.: `2026-12-09T10:00:00-03:00`).
+## API REST: exemplos
 
-Prevenção de reservas duplicadas, inclusive concorrentes: [ADR-0001](docs/adr/0001-prevencao-de-conflitos.md).
+Documentação interativa (em desenvolvimento): `http://localhost:${SERVER_PORT}/swagger-ui.html`.
+
+A API usa **cookies HttpOnly** para a sessão e **CSRF por double-submit**: obtenha o cookie `XSRF-TOKEN` e envie
+o mesmo valor no header `X-XSRF-TOKEN` em todo `POST/PUT/DELETE`.
 
 ```bash
-# exemplo: reservar
-curl -X POST http://localhost:8080/api/v1/appointments \
-  -H "Content-Type: application/json" -H "X-XSRF-TOKEN: <cookie XSRF-TOKEN>" \
-  -H "Idempotency-Key: 6f1c2a9e-reserva-01" -b cookies.txt \
-  -d '{"businessId":"…","serviceId":"…","startsAt":"2026-12-09T10:00:00-03:00"}'
+API=http://localhost:8088/api/v1
+JAR=cookies.txt
+xsrf() { grep XSRF-TOKEN $JAR | awk '{print $7}'; }
+
+# CSRF + login
+curl -s -c $JAR -b $JAR $API/auth/csrf > /dev/null
+curl -s -c $JAR -b $JAR -H "X-XSRF-TOKEN: $(xsrf)" -H 'Content-Type: application/json' \
+     -d '{"email":"voce@exemplo.com","password":"sua-senha-forte"}' $API/auth/login
+
+# Horários livres (público)
+curl -s "$API/public/businesses/barbearia-do-centro/availability?serviceId=<id>&date=2026-12-10"
+
+# Reservar (Idempotency-Key obrigatório; 409 SLOT_UNAVAILABLE traz alternativas reais)
+curl -s -c $JAR -b $JAR -H "X-XSRF-TOKEN: $(xsrf)" -H 'Content-Type: application/json' \
+     -H "Idempotency-Key: $(uuidgen)" \
+     -d '{"businessId":"<id>","serviceId":"<id>","startsAt":"2026-12-10T10:00:00-03:00"}' $API/appointments
+
+# Meus agendamentos e cancelamento
+curl -s -c $JAR -b $JAR "$API/me/appointments?scope=upcoming"
+curl -s -c $JAR -b $JAR -X POST -H "X-XSRF-TOKEN: $(xsrf)" $API/appointments/<id>/cancel
+
+# Dashboard (ADMIN)
+curl -s -c $JAR -b $JAR "$API/businesses/<id>/dashboard?from=2026-11-01&to=2026-11-30"
 ```
 
-## Frontend (Etapa 5)
-
-React + TypeScript + Vite + Tailwind CSS 4, com tema claro/escuro e layout mobile-first.
-
-| Rota | Tela |
+| Grupo | Endpoints principais |
 |---|---|
-| `/` | Landing page (com demonstração do assistente) |
-| `/explorar` · `/n/{slug}` | Busca de negócios e página pública com o fluxo de agendamento |
-| `/entrar` · `/cadastro` · `/verificar-email` · `/esqueci-senha` · `/redefinir-senha` · `/convite` | Autenticação |
-| `/app/agendamentos` · `/app/perfil` | Área do cliente (cancelar, remarcar, sessões) |
-| `/app/negocios/{id}/agenda\|servicos\|profissionais\|equipe\|configuracoes` | Gestão do negócio |
+| Autenticação | `/auth/{csrf,register,verify-email,resend-verification,login,refresh,logout,logout-all,forgot-password,reset-password}` |
+| Conta | `GET/PUT /me`, `POST /me/password`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `GET /me/appointments` |
+| Vitrine pública | `GET /public/businesses`, `GET /public/businesses/{slug}`, `.../availability`, `.../availability/next` |
+| Negócios | `POST /businesses`, `GET/PUT /businesses/{id}`, `/settings`, `/working-hours`, `/members`, `/invitations`, `POST /invitations/accept` |
+| Catálogo | `/businesses/{id}/services`, `/businesses/{id}/professionals` (+ `/working-hours`, `/services`) |
+| Agendamentos | `POST /appointments`, `GET /appointments/{id}`, `POST /appointments/{id}/{cancel,reschedule}` |
+| Agenda (equipe) | `GET /businesses/{id}/agenda`, `POST .../appointments/{aid}/outcome`, `POST .../professionals/{pid}/blocks`, `DELETE .../blocks/{bid}` |
+| Dashboard | `GET /businesses/{id}/dashboard?from=&to=` |
+| Assistente | `GET /assistant/status`, `POST /assistant/conversations`, `POST .../messages`, `POST .../actions/{id}/{confirm,reject}` |
 
-- Celular: navegação inferior, diálogos em formato de *bottom sheet*, agenda em lista, faixas de data roláveis.
-- Desktop: barra lateral, agenda em linha do tempo por profissional (dia) e grade semanal.
-- Acessibilidade: rótulos ligados aos campos, mensagens de erro com `role="alert"`, avisos com `aria-live`,
-  foco visível, navegação por teclado, "pular para o conteúdo" e respeito a `prefers-reduced-motion`.
-- O estado do agendamento fica na URL (`?servico=&profissional=&data=&horario=`): sobrevive ao login e pode ser compartilhado.
+Erros seguem o formato **Problem Details (RFC 9457)** com um `code` estável:
 
-```bash
-cd frontend
-npm run dev        # http://localhost:5173 (proxy de /api para VITE_DEV_API_TARGET, padrão :8081)
-npm test           # Vitest + Testing Library
-npm run build
+```json
+{ "status": 409, "code": "SLOT_UNAVAILABLE", "detail": "Este horário não está disponível. Escolha outro horário.",
+  "alternatives": [{ "startsAt": "2026-12-10T10:30:00-03:00", "professionalId": "…", "professionalName": "Ana" }] }
 ```
 
-## Assistente de IA (Etapa 6)
-
-O cliente pode agendar conversando ("quero um corte amanhã depois das 15h"), e o administrador pode
-perguntar sobre os dados do negócio ("quais serviços tiveram maior procura neste mês?").
-
-**Como configurar:**
-
-1. Crie uma chave em https://platform.claude.com (Console da Anthropic).
-2. No `.env`, defina `ANTHROPIC_API_KEY=...` e reinicie o backend. A chave fica só no servidor.
-3. Opcional: `AI_MODEL` (padrão `claude-opus-5-5`), `AI_EFFORT` (padrão `medium`),
-   `AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS`, `AI_RATE_LIMIT_PER_MINUTE`.
-
-Sem chave, tudo funciona, e o assistente exibe "Assistente indisponível".
-
-**Garantias:** a IA consulta apenas ferramentas do backend; nunca agenda ou cancela sozinha, porque o
-cliente confirma num cartão com dados do servidor; e a análise usa consultas fixas, sem SQL livre.
-Detalhes: [ADR-0004](docs/adr/0004-assistente-de-ia.md).
-
-| Endpoint | Descrição |
-|---|---|
-| `GET /api/v1/assistant/status` | IA configurada? |
-| `POST /api/v1/assistant/conversations` | `{businessId, kind: CUSTOMER\|ANALYTICS}` (análise: só ADMIN) |
-| `POST /api/v1/assistant/conversations/{id}/messages` | Envia mensagem; devolve resposta, ações pendentes e horários sugeridos |
-| `POST /api/v1/assistant/conversations/{id}/actions/{actionId}/confirm` · `/reject` | Confirma ou recusa a proposta |
-
-```bash
-# teste contra a API real (consome tokens; só roda com a chave definida)
-cd backend && ./mvnw test -Dtest=LiveAnthropicIT -Dai.live=true
-```
+---
 
 ## Segurança
 
-- [Modelo de ameaças (STRIDE)](docs/threat-model.md)
-- [ADR-0001: prevenção de reservas sobrepostas](docs/adr/0001-prevencao-de-conflitos.md)
+- [Modelo de ameaças (STRIDE)](docs/threat-model.md): ativos, limites de confiança, ameaças e status de cada controle.
+- [Controles de segurança](docs/security-controls.md): referência OWASP ASVS / API Top 10 / LLM Top 10,
+  como cada controle foi verificado e as limitações conhecidas.
+
+Resumo: senhas com Argon2id; sessão em cookies HttpOnly/Secure/SameSite=Strict, com renovação rotativa e
+detecção de reuso de token; CSRF; autorização por negócio com 404 para quem não é membro; FKs compostas;
+banco com privilégio mínimo; restrição de exclusão contra reservas sobrepostas; rate limiting; CSP estrita;
+contêineres sem root e somente leitura; IA que só propõe ações.
+
+---
+
+## Decisões e limitações
+
+- **Spring Boot 3.5** atende ao requisito "3.x", mas o suporte gratuito dessa linha já terminou: migrar para
+  a 4.x antes de produção ([ADR-0002](docs/adr/0002-versoes-e-banco.md)).
+- **Rate limiting em memória** (por instância): com várias instâncias, usar um backend distribuído (Redis/Postgres).
+- **HTTPS** deve ser feito por um terminador TLS na frente do Nginx; depois, ative HSTS e
+  `upgrade-insecure-requests` (comentados em `frontend/nginx/security-headers.conf`).
+- **Row-Level Security** do PostgreSQL não foi adotado; o isolamento está na aplicação e nas FKs ([ADR-0003](docs/adr/0003-isolamento-multi-tenant.md)).
+- Horários que passam da meia-noite e troca do e-mail da conta não são suportados.

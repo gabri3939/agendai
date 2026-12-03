@@ -1,0 +1,96 @@
+# Controles de segurança — AgendAI
+
+Este documento lista **o que foi implementado**, **onde**, **como foi verificado** e **o que ainda falta**,
+usando como referência o OWASP ASVS 4 (nível 2 como alvo), o OWASP API Security Top 10 (2023) e o
+OWASP Top 10 for LLM Applications (2025). As ameaças correspondentes estão em [threat-model.md](threat-model.md).
+
+Legenda da verificação: **T** = teste automatizado · **M** = verificado manualmente no ambiente Docker ·
+**R** = revisão de código/configuração.
+
+## 1. Autenticação e sessão (ASVS V2, V3 · API2)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Hash de senha forte | Argon2id (m=19 MiB, t=2, p=1) com prefixo `{argon2}`; reaplicado automaticamente se os parâmetros mudarem | T `AuthFlowIT.storesArgon2Hash` |
+| Política de senha | 10–128 caracteres, lista de senhas comuns, sem e-mail ou nome do usuário (NIST 800-63B) | T `PasswordPolicyTest` |
+| Anti-enumeração | Respostas idênticas em cadastro, login e recuperação; hash calculado mesmo para e-mail inexistente; e-mails enviados depois do commit, de forma assíncrona | T `AuthFlowIT` (comparação de corpos) |
+| Força bruta / credential stuffing | Rate limit por IP **e** por e-mail; bloqueio progressivo de 1/5/15 min | T `RateLimitIT`, `AuthFlowIT.lockout`, `UserLockoutTest` |
+| Tokens fora do alcance de XSS | Access e refresh em cookies HttpOnly, Secure, SameSite=Strict; refresh restrito a `/api/v1/auth`; header `Authorization` ignorado | T `AuthFlowIT.sessionCookieFlags`, `JwtValidationIT.ignoresAuthorizationHeaderTokens` |
+| Validação de JWT | HS256 fixo, emissor, audiência, expiração, `sid` obrigatório; sessão conferida no banco a cada requisição | T `JwtValidationIT` (alg none, chave, iss, aud, exp, sessão) |
+| Revogação imediata | Logout, logout geral, troca e redefinição de senha revogam sessões; access token deixa de valer antes de expirar | T `AuthFlowIT` (logout, logout-all, reset) |
+| Reuso de refresh token | Rotação a cada uso; reapresentar um token antigo revoga a família inteira | T `AuthFlowIT`, `SessionServiceTest` |
+| Duração máxima da sessão | 30 dias desde o login, mesmo com renovações | T `AuthFlowIT.absoluteSessionLifetime`, `SessionServiceTest` |
+| Recuperação de senha | Token de 256 bits, SHA-256 no banco, uso único, 30 min, pedido novo invalida o anterior, token no fragmento `#` da URL | T `AuthFlowIT.PasswordRecovery` |
+| Reautenticação | Troca de senha exige a senha atual e encerra as outras sessões | T `AuthFlowIT.changePassword` |
+| CSRF | Double-submit (`XSRF-TOKEN` + `X-XSRF-TOKEN`) + SameSite=Strict | T `AuthFlowIT.Csrf` |
+
+## 2. Autorização e isolamento entre negócios (ASVS V4 · API1, API3, API5)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Deny-by-default | Toda rota exige autenticação, salvo as públicas listadas | T `SecurityBaselineIT` |
+| Política por negócio | `BusinessAccess`: não membro → 404 (igual a inexistente); papel insuficiente → 403; profissional só altera a si mesmo | T `TenantIsolationIT`, `BusinessAccessTest` |
+| Anti-BOLA | Recursos sempre buscados com `findByIdAndBusinessId`; agendamentos autorizados por dono, ADMIN ou profissional do atendimento | T `TenantIsolationIT.CrossTenantIds`, `BookingIT.ownershipIsEnforced` |
+| Garantia no banco | FKs compostas `(id, business_id)` impedem vínculos entre negócios | T `DatabaseSchemaIT.TenantIsolation` |
+| Mass assignment | DTO por operação; campos desconhecidos → 400 | T `AuthFlowIT`, `TenantIsolationIT`, `BookingIT.cannotTamperWithPriceOrDuration` |
+| Convites | Resposta idêntica para qualquer e-mail; aceite só pela conta convidada; uso único; nunca rebaixa ADMIN | T `InvitationIT` |
+| Último administrador | Trava do negócio + regra do último ADMIN | T `BusinessManagementIT.lastAdminCannotBeRemoved` |
+
+## 3. Integridade dos agendamentos (API6 · lógica de negócio)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Sem sobreposição | Trava por profissional + revalidação + restrição de exclusão (`btree_gist`) | T `BookingConcurrencyIT` (2, 12 e 6 threads), `DatabaseSchemaIT.Overlap` |
+| Preço e duração do servidor | Snapshot do serviço; `CHECK` de coerência início/fim/duração | T `BookingIT`, `DatabaseSchemaIT.rejectsTamperedDuration` |
+| Idempotência | `Idempotency-Key` gravada na transação da reserva; chave reutilizada com outro corpo → 422 | T `BookingIT.Idempotency`, `BookingConcurrencyIT.sameIdempotencyKey…` |
+| Regras temporais | Antecedência mínima e máxima, prazo de cancelamento (cliente), desfecho só após o início (equipe) | T `BookingIT`, `SlotCalculatorTest` |
+| Bloqueio × reserva | Mesma trava por profissional; bloqueio recusado sobre reservas ativas | T `BookingIT.blocks` |
+| Trilha de auditoria | `appointment_history` somente inserção (REVOKE + gatilho); `security_events` | T `DatabaseSchemaIT.historyIsAppendOnly` |
+
+## 4. Entrada, saída e erros (ASVS V5, V7, V13 · API4, API8)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Validação | Bean Validation em todos os DTOs; formatos (UUID, datas, telefone, slug); textos sem caracteres de controle | T diversos `*IT` |
+| SQL injection | JPA/JdbcTemplate parametrizados; LIKE com escape; direção de ordenação vinda de booleano | T `CatalogIT.publicSearchEscapesWildcards`, `TextUtilsTest`; R |
+| XSS | React escapa todo o conteúdo; nenhum `dangerouslySetInnerHTML`; texto da IA como texto puro | T `AssistantChat.test.tsx`; R |
+| Erros sem vazamento | Problem Details com mensagens genéricas; sem stack trace, SQL ou nomes de classes | T `TenantIsolationIT` (corpo do 404); R `GlobalExceptionHandler` |
+| Limites de recursos | Corpo ≤ 64 KB (Nginx e Tomcat); paginação ≤ 50; agenda ≤ 31 dias; período de análise ≤ 366 dias; rate limit por rota e na borda | M (413 no Nginx), T `CatalogIT`, `DashboardIT` |
+| Open redirect | `?next=` aceita só caminhos internos | T `auth.test.tsx` |
+
+## 5. Configuração e infraestrutura (ASVS V14 · API8)
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Banco com menor privilégio | Superusuário só na criação; migrator com DDL; app só com DML, sem DELETE em agendamentos; timeouts de sessão | T `DatabaseSchemaIT.LeastPrivilege` |
+| Segredos | Somente em variáveis de ambiente; `.env` fora do Git; backend recebe só as variáveis que usa | R `docker-compose.yml`, `.gitignore` |
+| Contêineres | Usuários sem root, `read_only`, `cap_drop: ALL`, `no-new-privileges`; JRE sem compilador | M `docker compose up` |
+| Exposição de rede | Backend sem porta publicada; Postgres só em `127.0.0.1` (remover em produção); Swagger e Actuator fora do Nginx | M (`docker port`, curl) |
+| Cabeçalhos HTTP | CSP estrita (`script-src 'self'`, sem inline), `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP/CORP | M (curl), M (sem violações de CSP no navegador) |
+| CORS | Allowlist explícita; `*` recusado na inicialização; mesma origem em produção | T `SecurityBaselineIT` |
+| IP real atrás do proxy | `forward-headers-strategy: native` (aceita só proxies de rede privada); Nginx sobrescreve `X-Forwarded-For` | M (IP na auditoria) |
+
+## 6. Inteligência artificial (OWASP LLM Top 10)
+
+| Risco | Controle | Verificação |
+|---|---|---|
+| LLM01 Prompt injection | Prompt fixo que trata resultados como dados; identidade e negócio fora dos argumentos; argumentos validados com lista de campos permitidos | T `AssistantIT` (campos extras, ids de outro negócio) |
+| LLM02 Saída insegura | Texto exibido como texto puro | T `AssistantChat.test.tsx` |
+| LLM05/06 Agência excessiva | Ferramentas só **propõem**; execução só pelo clique do usuário, com hash, validade, substituição e idempotência | T `AssistantIT` (adulteração, expiração, substituição, duplo clique, outro usuário) |
+| LLM07 Vazamento de segredos | Chave da API só no backend; nunca enviada ao frontend nem logada | R |
+| LLM08/09 Desinformação | Horários e preços só das ferramentas; reserva revalidada; análise com `dados_insuficientes` | T `AssistantIT` |
+| LLM10 Consumo descontrolado | Rate limit por usuário, teto mensal por negócio, limite de iterações, de tamanho e de mensagens simultâneas | T `AssistantIT.Guards` |
+| SQL pelo modelo | Inexistente: só consultas fixas | T `AssistantIT.toolSchemasNeverAcceptPrivilegedFields` |
+
+## 7. Limitações conhecidas e próximos passos
+
+1. **HTTPS e HSTS** dependem de um terminador TLS (não incluído). Ative HSTS e `upgrade-insecure-requests` ao publicar.
+2. **Rate limit em memória**, por instância. Com escala horizontal, usar armazenamento compartilhado.
+3. **Spring Boot 3.5** sem suporte OSS: planejar a migração para 4.x.
+4. **Verificação de senhas vazadas** usa uma lista local curta; integrar a consulta k-anonymity do Have I Been Pwned.
+5. **Sem MFA.** Recomendado para administradores.
+6. **Backups** do volume do Postgres não são automatizados neste repositório. Em produção: backups
+   criptografados, com acesso restrito e testes de restauração.
+7. **Varredura de dependências e imagens** (ex.: Dependabot, `npm audit`, Trivy) não está no CI.
+8. **Abas simultâneas** renovando a mesma sessão no mesmo instante podem encerrá-la (o reuso é detectado de propósito).
+9. O assistente **não foi exercitado contra a API real** neste ambiente (sem chave); `LiveAnthropicIT` cobre isso quando habilitado.
