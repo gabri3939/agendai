@@ -38,6 +38,13 @@ public class GlobalExceptionHandler {
                 .body(Problems.of(ex.status(), ex.code(), ex.getMessage()));
     }
 
+    @ExceptionHandler(com.agendai.scheduling.SlotUnavailableException.class)
+    ResponseEntity<ProblemDetail> handleSlot(com.agendai.scheduling.SlotUnavailableException ex) {
+        ProblemDetail pd = Problems.of(ex.status(), ex.code(), ex.getMessage());
+        pd.setProperty("alternatives", ex.alternatives());
+        return ResponseEntity.status(ex.status()).body(pd);
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
         return ResponseEntity.status(ex.status()).body(Problems.of(ex.status(), ex.code(), ex.getMessage()));

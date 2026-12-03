@@ -13,6 +13,17 @@ public interface ProfessionalRepository extends JpaRepository<Professional, UUID
 
     Optional<Professional> findByIdAndBusinessId(UUID id, UUID businessId);
 
+    /**
+     * Trava a linha do profissional (SELECT ... FOR UPDATE). Toda operação que
+     * ocupa a agenda dele (reserva, remarcação, bloqueio) passa por aqui, o que
+     * SERIALIZA as operações concorrentes sobre o mesmo profissional.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query(
+            "select p from Professional p where p.id = :id and p.businessId = :businessId")
+    Optional<Professional> lockByIdAndBusinessId(@org.springframework.data.repository.query.Param("id") UUID id,
+                                                 @org.springframework.data.repository.query.Param("businessId") UUID businessId);
+
     List<Professional> findByBusinessIdOrderByNameAsc(UUID businessId);
 
     List<Professional> findByBusinessIdAndActiveTrueOrderByNameAsc(UUID businessId);

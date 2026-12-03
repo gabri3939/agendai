@@ -40,6 +40,9 @@ spring:
 
   jackson:
     time-zone: UTC
+    serialization:
+      # Mantém o deslocamento informado (horários no fuso do NEGÓCIO), sem converter para UTC.
+      write-dates-with-context-time-zone: false
     deserialization:
       fail-on-unknown-properties: true   # proteção contra mass assignment
 
@@ -114,3 +117,4 @@ app:
       password-reset-per-email: 3
       refresh-per-ip: 60
       public-per-ip: 120
+      booking-per-user: 20

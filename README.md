@@ -3,7 +3,7 @@
 Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
 com assistente de IA que consulta a disponibilidade real e agenda por conversa.
 
-> **Status:** Etapas 1 a 3 concluídas: fundação, banco, autenticação, negócios, profissionais e serviços.
+> **Status:** Etapas 1 a 4 concluídas: fundação, banco, autenticação, negócios, catálogo e agendamento com prevenção de conflitos.
 > O README completo (API, IA, exemplos) chega na Etapa 7.
 
 ## Stack
@@ -116,6 +116,34 @@ a mesma pessoa pode ser cliente em um lugar e profissional em outro.
 
 Profissionais e administradores entram no negócio por **convite por e-mail**, que não revela
 se o e-mail já tem conta. Detalhes do isolamento entre negócios: [ADR-0003](docs/adr/0003-isolamento-multi-tenant.md).
+
+## Agendamento (Etapa 4)
+
+| Endpoint | Descrição |
+|---|---|
+| `GET /api/v1/public/businesses/{slug}/availability?serviceId=&date=&professionalId=` | Horários livres no dia (sem profissional = todos os aptos) |
+| `GET /api/v1/public/businesses/{slug}/availability/next?serviceId=&from=&limit=` | Próximos horários livres (até 10, em até 31 dias) |
+| `POST /api/v1/appointments` + header `Idempotency-Key` | Reserva. `409 SLOT_UNAVAILABLE` traz `alternatives` reais |
+| `GET /api/v1/me/appointments?scope=upcoming\|past` | Meus agendamentos |
+| `GET /api/v1/appointments/{id}` | Detalhe e histórico (cliente dono ou equipe) |
+| `POST /api/v1/appointments/{id}/cancel` · `/reschedule` | Cancelar/remarcar (cliente até o prazo do negócio; equipe até o início) |
+| `GET /api/v1/businesses/{id}/agenda?from=&to=&professionalId=` | Agenda da equipe (ADMIN: todos; profissional: a própria) |
+| `POST /businesses/{id}/professionals/{pid}/blocks` · `DELETE /businesses/{id}/blocks/{bid}` | Bloqueios de agenda |
+| `POST /businesses/{id}/appointments/{aid}/outcome` | Registrar `COMPLETED` ou `NO_SHOW` |
+
+A disponibilidade considera funcionamento, expediente e intervalos, duração + intervalo do serviço,
+bloqueios, reservas existentes, antecedência mínima e máxima e o fuso do negócio. Os horários são
+devolvidos no fuso do negócio (ex.: `2026-12-09T10:00:00-03:00`).
+
+Prevenção de reservas duplicadas, inclusive concorrentes: [ADR-0001](docs/adr/0001-prevencao-de-conflitos.md).
+
+```bash
+# exemplo: reservar
+curl -X POST http://localhost:8080/api/v1/appointments \
+  -H "Content-Type: application/json" -H "X-XSRF-TOKEN: <cookie XSRF-TOKEN>" \
+  -H "Idempotency-Key: 6f1c2a9e-reserva-01" -b cookies.txt \
+  -d '{"businessId":"…","serviceId":"…","startsAt":"2026-12-09T10:00:00-03:00"}'
+```
 
 ## Segurança
 

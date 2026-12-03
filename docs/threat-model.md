@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 3 (negócios, membros, profissionais e serviços).
+> Última revisão: Etapa 4 (disponibilidade, agendamento e prevenção de conflitos).
 
 ## 1. Ativos
 
@@ -50,18 +50,22 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | S2 | Spoofing | Roubo de sessão via XSS | Tokens só em cookies HttpOnly/Secure/SameSite=Strict, nunca no corpo da resposta; header `Authorization` ignorado | ✅ testado (CSP do frontend: E5/E7) |
 | S3 | Spoofing | Reuso de refresh token roubado | Rotação a cada uso; reuso revoga a família inteira; vida absoluta de 30 dias | ✅ testado |
 | S4 | Spoofing | Token de reset adivinhável/reutilizável | 256 bits aleatórios, SHA-256 no banco, uso único, 30 min, pedido novo invalida o anterior, token no fragmento `#` da URL | ✅ testado |
-| T1 | Tampering | Cliente altera preço/duração | DTO sem esses campos; snapshot no servidor; `CHECK` de coerência início/fim/duração | 🟡 ✅ banco (`ck_appt_ends`), E4 aplicação |
-| T2 | Tampering | Reserva sobreposta por concorrência | `EXCLUDE USING gist` + lock por profissional + idempotência | 🟡 ✅ banco (testado), E4 aplicação |
+| T1 | Tampering | Cliente altera preço/duração/status | DTO sem esses campos (extras → 400); snapshot do serviço no servidor; `CHECK` de coerência no banco | ✅ testado (`BookingIT`) |
+| T2 | Tampering | Reserva sobreposta por concorrência | Trava por profissional + revalidação + `EXCLUDE USING gist` + idempotência | ✅ testado (`BookingConcurrencyIT`) |
+| T7 | Tampering | Reenvio/duplicação de reserva | Idempotency-Key obrigatória, gravada na mesma transação; chave reutilizada com outro corpo → 422 | ✅ testado |
+| T8 | Tampering | Cancelar/remarcar reserva de terceiros (IDOR) | Autorização por agendamento: cliente dono, ADMIN do negócio ou profissional do atendimento; demais → 404 | ✅ testado |
+| T9 | Tampering | Burlar prazo de cancelamento ou alterar desfecho | Prazo aplicado no servidor ao cliente; desfecho só pela equipe e após o início | ✅ testado |
+| T10 | Tampering | Bloqueio × agendamento em corrida | Mesma trava por profissional; bloqueio recusado sobre agendamentos ativos; `ex_blocks_overlap` | ✅ testado |
 | T3 | Tampering | Vincular recurso de outro negócio | FKs compostas `(id, business_id)` | ✅ testado |
 | T4 | Tampering | Mass assignment | DTOs por operação; `fail-on-unknown-properties` | ✅ testado (cadastro e perfil) |
 | R1 | Repudiation | Negar cancelamento/alteração | `appointment_history` append-only (REVOKE + trigger) | ✅ testado |
 | R2 | Repudiation | Ataques de autenticação sem rastro | `security_events` em transação própria (sobrevive a rollback), append-only, sem segredos | ✅ |
-| I1 | Info disclosure | IDOR/BOLA (negócios, serviços, profissionais) | `BusinessAccess` + `findByIdAndBusinessId`; não membro → 404 idêntico a inexistente | ✅ testado (`TenantIsolationIT`); agendamentos: E4 |
+| I1 | Info disclosure | IDOR/BOLA (negócios, serviços, profissionais, agendamentos, agenda) | `BusinessAccess` + `findByIdAndBusinessId`; não autorizado → 404 idêntico a inexistente; profissional vê só a própria agenda | ✅ testado |
 | I2 | Info disclosure | Enumeração de contas (login/cadastro/reset) | Respostas idênticas; Argon2 executado em todos os caminhos; e-mails enviados de forma assíncrona após o commit | ✅ testado (corpo idêntico) |
 | I3 | Info disclosure | Stack trace / SQL na resposta | `ProblemDetail` genérico; `include-stacktrace: never` | ✅ |
 | I4 | Info disclosure | Actuator expondo env/config | Apenas `health` exposto, sem detalhes | ✅ testado |
 | I5 | Info disclosure | Vazamento de dados entre conversas da IA | Conversa vinculada a `(user_id, business_id)` | 🟡 schema; E6 |
-| D1 | DoS | Abuso de `/availability` e da IA | Rate limit, janela máxima de datas, orçamento de tokens (`ai_usage`) | ⏳ E4/E6 |
+| D1 | DoS | Abuso de `/availability`, reservas em massa e da IA | Rate limit por IP/usuário; 1 dia por consulta; busca de próximos horários limitada a 31 dias/10 itens; máx. 5 reservas futuras por cliente e negócio; agenda até 31 dias; orçamento de tokens da IA (E6) | ✅ (IA: E6) |
 | D2 | DoS | Consultas lentas travando conexões | `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` no papel do app | ✅ |
 | D3 | DoS | Corpos de requisição gigantes | Limites de tamanho (Tomcat/Nginx), multipart desabilitado | 🟡 |
 | E1 | Elevation | Cliente/profissional executa ação de admin (BFLA) | Deny-by-default + papel **por negócio**; profissional só altera o próprio perfil/agenda | ✅ testado (`TenantIsolationIT`) |
@@ -83,7 +87,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 
 ## 5. Limitações conhecidas
 
-- Conflito **bloqueio × agendamento** não é coberto pela restrição de exclusão (tabelas distintas); será tratado por lock na linha do profissional na Etapa 4.
+- Conflito **bloqueio × agendamento** não é coberto pela restrição de exclusão (tabelas distintas); é tratado pela trava na linha do profissional (testado).
 - Horários que atravessam a meia-noite não são suportados (`closes_at > opens_at`).
 - Em desenvolvimento a porta do Postgres é publicada apenas em `127.0.0.1`; em produção não deve ser publicada.
 - Spring Boot 3.5 é a última linha 3.x; o suporte OSS gratuito dela já terminou. Ver ADR-0002.
@@ -94,3 +98,5 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 - Troca de e-mail da conta não está disponível (exigiria verificação do novo endereço); planejada como evolução.
 - Row-Level Security não adotado nesta fase; isolamento por política na aplicação + FKs compostas no banco. Ver ADR-0003.
 - `PUT` de negócio, profissional e serviço tem semântica de substituição completa: campos omitidos são limpos (o frontend sempre envia o objeto inteiro).
+- Em dias de fim do horário de verão (horário local repetido) vale a primeira ocorrência; o Brasil não adota horário de verão atualmente.
+- Rate limit e limite de reservas por cliente reduzem, mas não eliminam, reservas abusivas com várias contas; confirmação por SMS ou sinal (depósito) ficam como evolução.

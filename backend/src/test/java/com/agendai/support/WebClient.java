@@ -67,6 +67,12 @@ public class WebClient {
         return perform(MockMvcRequestBuilders.delete(path));
     }
 
+    public Response post(String path, Object body, Map<String, String> headers) {
+        MockHttpServletRequestBuilder b = withJson(MockMvcRequestBuilders.post(path), body);
+        headers.forEach(b::header);
+        return perform(b);
+    }
+
     public Response postRaw(String path, String json) {
         return perform(MockMvcRequestBuilders.post(path).contentType(MediaType.APPLICATION_JSON).content(json));
     }
