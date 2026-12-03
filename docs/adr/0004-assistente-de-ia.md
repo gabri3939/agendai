@@ -14,6 +14,11 @@ loop é nosso: limite de iterações, persistência e controle de custos ficam s
 outra implementação, selecionada por `AI_PROVIDER`. Respostas armazenadas guardam o nome do provedor: ao
 trocar, só o texto das respostas antigas é reaproveitado.
 
+**Opção gratuita:** `OllamaProvider` (`AI_PROVIDER=ollama`) usa um modelo local via `POST /api/chat` do
+Ollama. Como o Ollama não identifica as chamadas de ferramenta, o provedor gera ids e os guarda no payload
+junto com a mensagem original, para ligar cada resultado à sua chamada. Os dados não saem da máquina;
+em troca, a qualidade e a velocidade dependem do hardware e de um modelo bem menor.
+
 **Modelo:** padrão `claude-opus-5-5`, configurável (`AI_MODEL`), com `effort` configurável (`AI_EFFORT`,
 padrão `medium`). Raciocínio adaptativo (sempre ligado nesse modelo). Com `AI_REFUSAL_FALLBACK=true`, recusas
 de classificadores de segurança são roteadas pelo servidor para outro modelo (`fallbacks: "default"`,

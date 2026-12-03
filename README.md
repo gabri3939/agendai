@@ -207,7 +207,7 @@ primeira vez. Para recriar o banco do zero: `docker compose down -v`. **Isso apa
 ## Testes
 
 ```bash
-cd backend && ./mvnw test     # 157 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
+cd backend && ./mvnw test     # 162 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
 cd frontend && npm test       # 35 testes
 ```
 
@@ -228,8 +228,34 @@ O CI (`.github/workflows/ci.yml`) roda tudo isso e constrói as imagens Docker a
 
 ## Assistente de IA: configuração
 
-1. Crie uma chave de API no Console da Anthropic (https://platform.claude.com).
-2. No `.env`: `ANTHROPIC_API_KEY=...`
+Há dois provedores, escolhidos por `AI_PROVIDER`. As regras de segurança (ferramentas que só propõem,
+confirmação explícita, validação de argumentos e limites) são as mesmas nos dois.
+
+### Opção gratuita: Ollama (local)
+
+O modelo roda na sua máquina, sem custo e sem enviar dados para fora. Requer cerca de 5 GB de disco e
+8 GB de RAM; com GPU NVIDIA fica bem mais rápido.
+
+1. Instale o Ollama: https://ollama.com/download (no Windows: `winget install Ollama.Ollama`).
+2. Baixe um modelo com suporte a ferramentas: `ollama pull qwen2.5:7b`.
+3. No `.env`: `AI_PROVIDER=ollama` e `AI_TIMEOUT_SECONDS=180`.
+4. Reinicie o backend (`docker compose up -d backend`).
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `AI_OLLAMA_MODEL` | `qwen2.5:7b` | Modelo local (alternativas: `qwen3:8b`, `llama3.1:8b`) |
+| `AI_OLLAMA_URL` | `http://localhost:11434` | Endereço do Ollama (backend fora do Docker) |
+| `DOCKER_AI_OLLAMA_URL` | `http://host.docker.internal:11434` | Endereço do Ollama visto do contêiner |
+| `AI_OLLAMA_CONTEXT_SIZE` | `16384` | Janela de contexto; reduza se faltar memória de vídeo |
+
+Modelos locais pequenos são mais lentos e erram mais que o Claude (por exemplo, ao escolher ferramentas).
+Os erros não viram ações: argumentos inválidos voltam ao modelo como erro, e nada é agendado sem o clique
+do usuário.
+
+### Opção paga: Claude (Anthropic)
+
+1. Crie uma chave de API no Console da Anthropic (https://platform.claude.com); a API é cobrada por uso.
+2. No `.env`: `AI_PROVIDER=anthropic` e `ANTHROPIC_API_KEY=...`
 3. Reinicie o backend (`docker compose up -d backend` ou reinicie o `mvnw`).
 
 | Variável | Padrão | Descrição |
@@ -240,7 +266,7 @@ O CI (`.github/workflows/ci.yml`) roda tudo isso e constrói as imagens Docker a
 | `AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS` | `2000000` | Teto mensal de tokens por negócio |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | Mensagens por minuto por usuário |
 
-Sem chave, tudo funciona, e o assistente mostra "Assistente indisponível". Para testar contra a API real
+Com `anthropic` e sem chave, tudo funciona, e o assistente mostra "Assistente indisponível". Para testar contra a API real
 (consome tokens): `cd backend && ./mvnw test -Dtest=LiveAnthropicIT -Dai.live=true`.
 
 Como funciona: [ADR-0004](docs/adr/0004-assistente-de-ia.md). A IA só usa ferramentas do backend, não recebe

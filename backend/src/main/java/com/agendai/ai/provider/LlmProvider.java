@@ -15,6 +15,11 @@ public interface LlmProvider {
 
     boolean isConfigured();
 
+    /** Modelo exibido no status; {@code null} usa o configurado em {@code app.ai.model}. */
+    default String model() {
+        return null;
+    }
+
     LlmResult complete(LlmRequest request);
 
     // ------------------------------------------------------------- tipos neutros

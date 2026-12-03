@@ -137,3 +137,9 @@ app:
     max-user-message-chars: 1000
     max-messages-per-conversation: 80
     pending-action-ttl: 10m
+    # Provedor gratuito e local (AI_PROVIDER=ollama)
+    ollama:
+      url: ${AI_OLLAMA_URL:http://localhost:11434}
+      model: ${AI_OLLAMA_MODEL:qwen2.5:7b}
+      context-size: ${AI_OLLAMA_CONTEXT_SIZE:16384}
+      max-output-tokens: 2048
