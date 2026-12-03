@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 4 (disponibilidade, agendamento e prevenção de conflitos).
+> Última revisão: Etapa 5 (frontend).
 
 ## 1. Ativos
 
@@ -47,7 +47,10 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | # | Categoria | Ameaça | Controle | Status |
 |---|---|---|---|---|
 | S1 | Spoofing | Credential stuffing / brute force / password spraying | Rate limit por IP **e** por e-mail (Bucket4j), bloqueio progressivo 1/5/15 min, mensagens genéricas | ✅ testado (`RateLimitIT`, `AuthFlowIT.lockout`) |
-| S2 | Spoofing | Roubo de sessão via XSS | Tokens só em cookies HttpOnly/Secure/SameSite=Strict, nunca no corpo da resposta; header `Authorization` ignorado | ✅ testado (CSP do frontend: E5/E7) |
+| S2 | Spoofing | Roubo de sessão via XSS | Tokens só em cookies HttpOnly/Secure/SameSite=Strict, nunca no corpo nem no `localStorage`; React escapa todo conteúdo (sem `dangerouslySetInnerHTML`); sem scripts inline e fontes locais (CSP estrita viável) | ✅ testado (CSP no Nginx: E7) |
+| S7 | Spoofing | Open redirect após login (`?next=`) | Só caminhos internos (`/…`, recusa `//` e `/\`) | ✅ testado (`auth.test.tsx`) |
+| S8 | Spoofing | Renovações paralelas confundidas com roubo de token | Renovação *single-flight* no cliente HTTP | ✅ testado (`client.test.ts`) |
+| I8 | Info disclosure | Tokens de e-mail no histórico/Referer | Token lido do fragmento `#` e removido da URL imediatamente | ✅ |
 | S3 | Spoofing | Reuso de refresh token roubado | Rotação a cada uso; reuso revoga a família inteira; vida absoluta de 30 dias | ✅ testado |
 | S4 | Spoofing | Token de reset adivinhável/reutilizável | 256 bits aleatórios, SHA-256 no banco, uso único, 30 min, pedido novo invalida o anterior, token no fragmento `#` da URL | ✅ testado |
 | T1 | Tampering | Cliente altera preço/duração/status | DTO sem esses campos (extras → 400); snapshot do serviço no servidor; `CHECK` de coerência no banco | ✅ testado (`BookingIT`) |
@@ -92,7 +95,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 - Em desenvolvimento a porta do Postgres é publicada apenas em `127.0.0.1`; em produção não deve ser publicada.
 - Spring Boot 3.5 é a última linha 3.x; o suporte OSS gratuito dela já terminou. Ver ADR-0002.
 - Rate limiting em memória (por instância). Com múltiplas instâncias, usar Bucket4j com backend distribuído.
-- Duas renovações simultâneas com o MESMO refresh token (ex.: duas abas) são tratadas como reuso e encerram a sessão; o frontend (E5) serializa as renovações.
+- Duas renovações simultâneas com o MESMO refresh token em ABAS diferentes ainda podem ser tratadas como reuso (dentro de uma aba o frontend serializa). Mitigação futura: `BroadcastChannel` entre abas ou pequena janela de tolerância no servidor.
 - O caminho "e-mail inexistente" da recuperação de senha não grava no banco, uma diferença de poucos milissegundos; o envio do e-mail (parte lenta) é assíncrono em ambos os casos.
 - Lista de senhas comuns é curta (referência); recomendável integrar a verificação k-anonymity do Have I Been Pwned.
 - Troca de e-mail da conta não está disponível (exigiria verificação do novo endereço); planejada como evolução.

@@ -3,7 +3,7 @@
 Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
 com assistente de IA que consulta a disponibilidade real e agenda por conversa.
 
-> **Status:** Etapas 1 a 4 concluídas: fundação, banco, autenticação, negócios, catálogo e agendamento com prevenção de conflitos.
+> **Status:** Etapas 1 a 5 concluídas: backend completo de agendamento e frontend responsivo.
 > O README completo (API, IA, exemplos) chega na Etapa 7.
 
 ## Stack
@@ -143,6 +143,31 @@ curl -X POST http://localhost:8080/api/v1/appointments \
   -H "Content-Type: application/json" -H "X-XSRF-TOKEN: <cookie XSRF-TOKEN>" \
   -H "Idempotency-Key: 6f1c2a9e-reserva-01" -b cookies.txt \
   -d '{"businessId":"…","serviceId":"…","startsAt":"2026-12-09T10:00:00-03:00"}'
+```
+
+## Frontend (Etapa 5)
+
+React + TypeScript + Vite + Tailwind CSS 4, com tema claro/escuro e layout mobile-first.
+
+| Rota | Tela |
+|---|---|
+| `/` | Landing page (com demonstração do assistente) |
+| `/explorar` · `/n/{slug}` | Busca de negócios e página pública com o fluxo de agendamento |
+| `/entrar` · `/cadastro` · `/verificar-email` · `/esqueci-senha` · `/redefinir-senha` · `/convite` | Autenticação |
+| `/app/agendamentos` · `/app/perfil` | Área do cliente (cancelar, remarcar, sessões) |
+| `/app/negocios/{id}/agenda\|servicos\|profissionais\|equipe\|configuracoes` | Gestão do negócio |
+
+- Celular: navegação inferior, diálogos em formato de *bottom sheet*, agenda em lista, faixas de data roláveis.
+- Desktop: barra lateral, agenda em linha do tempo por profissional (dia) e grade semanal.
+- Acessibilidade: rótulos ligados aos campos, mensagens de erro com `role="alert"`, avisos com `aria-live`,
+  foco visível, navegação por teclado, "pular para o conteúdo" e respeito a `prefers-reduced-motion`.
+- O estado do agendamento fica na URL (`?servico=&profissional=&data=&horario=`): sobrevive ao login e pode ser compartilhado.
+
+```bash
+cd frontend
+npm run dev        # http://localhost:5173 (proxy de /api para VITE_DEV_API_TARGET, padrão :8081)
+npm test           # Vitest + Testing Library
+npm run build
 ```
 
 ## Segurança
