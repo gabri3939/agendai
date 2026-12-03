@@ -18,6 +18,11 @@ app:
       refresh-per-ip: 10000
       public-per-ip: 10000
       booking-per-user: 10000
+  ai:
+    # Testes nunca chamam a API real: provedor roteirizado (FakeLlmProvider).
+    provider: fake
+    api-key: ""
+    rate-limit-per-minute: 10000
 
 logging:
   level:

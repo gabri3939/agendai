@@ -1,20 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock, MapPin, Phone } from 'lucide-react'
-import { useRef } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Bot, Clock, MapPin, Phone } from 'lucide-react'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, errorMessage } from '@/api/client'
 import { publicApi } from '@/api/endpoints'
 import type { BusinessDetail } from '@/api/types'
-import { ButtonLink } from '@/components/ui/Button'
-import { Badge, EmptyState, ErrorNotice, Skeleton } from '@/components/ui/Card'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { Badge, EmptyState, ErrorNotice, Skeleton, Spinner } from '@/components/ui/Card'
+import { Dialog } from '@/components/ui/Dialog'
+import { useMe } from '@/features/auth/session'
 import { cn } from '@/lib/cn'
 import { CATEGORY_LABELS, formatDuration, formatMoney, WEEKDAYS } from '@/lib/format'
 import { BookingFlow } from './BookingFlow'
+
+const AssistantChat = lazy(() => import('@/features/assistant/AssistantChat').then((m) => ({ default: m.AssistantChat })))
 
 export function BusinessPage() {
   const { slug = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const bookingRef = useRef<HTMLDivElement>(null)
+  const [chatOpen, setChatOpen] = useState(false)
+  const { data: me } = useMe()
+  const location = useLocation()
   const business = useQuery({ queryKey: ['public-business', slug], queryFn: () => publicApi.business(slug), retry: false })
 
   if (business.isPending) {
@@ -150,10 +157,29 @@ export function BusinessPage() {
           </section>
         </div>
 
-        <div ref={bookingRef} className="min-w-0 scroll-mt-20 lg:sticky lg:top-24">
+        <div ref={bookingRef} className="min-w-0 scroll-mt-20 space-y-3 lg:sticky lg:top-24">
           <BookingFlow business={b} />
+          {me ? (
+            <Button variant="secondary" className="w-full" icon={<Bot className="size-4" />} onClick={() => setChatOpen(true)}>
+              Agendar conversando com o assistente
+            </Button>
+          ) : (
+            <ButtonLink to={`/entrar?next=${encodeURIComponent(location.pathname + location.search)}`} variant="secondary" className="w-full" icon={<Bot className="size-4" />}>
+              Entrar para usar o assistente
+            </ButtonLink>
+          )}
         </div>
       </div>
+
+      {chatOpen && (
+        <Dialog open onClose={() => setChatOpen(false)} size="lg" title="Assistente de agendamento" description={`Converse para agendar em ${b.name}. Nada é marcado sem a sua confirmação.`}>
+          <div className="-mx-5 -mb-5 h-[68dvh] border-t border-border">
+            <Suspense fallback={<Spinner />}>
+              <AssistantChat businessId={b.id} kind="CUSTOMER" />
+            </Suspense>
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

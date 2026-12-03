@@ -118,3 +118,19 @@ app:
       refresh-per-ip: 60
       public-per-ip: 120
       booking-per-user: 20
+  ai:
+    provider: ${AI_PROVIDER:anthropic}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-opus-5-5}
+    # low | medium | high | xhigh | max — custo x profundidade de raciocínio
+    effort: ${AI_EFFORT:medium}
+    # Fallback do servidor quando o modelo recusa por classificador de segurança
+    refusal-fallback: ${AI_REFUSAL_FALLBACK:true}
+    timeout: ${AI_TIMEOUT_SECONDS:60}s
+    max-tool-iterations: ${AI_MAX_TOOL_ITERATIONS:6}
+    max-output-tokens: 16000
+    monthly-token-budget-per-business: ${AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS:2000000}
+    rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:10}
+    max-user-message-chars: 1000
+    max-messages-per-conversation: 80
+    pending-action-ttl: 10m

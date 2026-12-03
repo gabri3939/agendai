@@ -22,6 +22,7 @@
         <springdoc.version>2.8.17</springdoc.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <bucket4j.version>8.23.0</bucket4j.version>
+        <anthropic.version>3.16.0</anthropic.version>
     </properties>
 
     <dependencies>
@@ -88,6 +89,13 @@
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- SDK oficial da Anthropic (assistente de IA) -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>${anthropic.version}</version>
         </dependency>
 
         <!-- E-mail (recuperação de senha, verificação de conta) -->

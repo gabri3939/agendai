@@ -30,6 +30,7 @@ const ProfessionalsPage = lazy(() => catalog().then((m) => ({ default: m.Profess
 const admin = () => import('@/features/business/AdminPages')
 const TeamPage = lazy(() => admin().then((m) => ({ default: m.TeamPage })))
 const SettingsPage = lazy(() => admin().then((m) => ({ default: m.SettingsPage })))
+const AnalyticsAssistantPage = lazy(() => import('@/features/assistant/AnalyticsAssistantPage').then((m) => ({ default: m.AnalyticsAssistantPage })))
 
 const page = (node: ReactNode) => <Suspense fallback={<Spinner className="min-h-[50dvh]" />}>{node}</Suspense>
 
@@ -94,6 +95,7 @@ export const router = createBrowserRouter([
               { path: 'profissionais', element: page(<ProfessionalsPage />) },
               { path: 'equipe', element: page(<TeamPage />) },
               { path: 'configuracoes', element: page(<SettingsPage />) },
+              { path: 'analise', element: page(<AnalyticsAssistantPage />) },
             ],
           },
         ],

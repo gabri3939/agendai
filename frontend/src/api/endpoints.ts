@@ -142,3 +142,16 @@ export const agendaApi = {
 export function newIdempotencyKey(): string {
   return `web-${crypto.randomUUID()}`
 }
+
+export const assistantApi = {
+  status: () => http.get<{ configured: boolean; model: string | null }>('/api/v1/assistant/status'),
+  start: (businessId: string, kind: import('./types').ConversationKind) =>
+    http.post<import('./types').Conversation>('/api/v1/assistant/conversations', { businessId, kind }),
+  get: (id: string) => http.get<import('./types').Conversation>(`/api/v1/assistant/conversations/${id}`),
+  send: (id: string, text: string) =>
+    http.post<import('./types').AssistantReply>(`/api/v1/assistant/conversations/${id}/messages`, { text }),
+  confirm: (id: string, actionId: string) =>
+    http.post<import('./types').ActionOutcome>(`/api/v1/assistant/conversations/${id}/actions/${actionId}/confirm`),
+  reject: (id: string, actionId: string) =>
+    http.post<import('./types').ActionOutcome>(`/api/v1/assistant/conversations/${id}/actions/${actionId}/reject`),
+}

@@ -175,7 +175,9 @@ export function BusinessShell() {
     { to: 'agenda', label: 'Agenda' },
     { to: 'servicos', label: 'Serviços' },
     { to: 'profissionais', label: isAdmin ? 'Profissionais' : 'Meu perfil' },
-    ...(isAdmin ? [{ to: 'equipe', label: 'Equipe' }, { to: 'configuracoes', label: 'Configurações' }] : []),
+    ...(isAdmin
+      ? [{ to: 'analise', label: 'Análise IA' }, { to: 'equipe', label: 'Equipe' }, { to: 'configuracoes', label: 'Configurações' }]
+      : []),
   ]
 
   return (

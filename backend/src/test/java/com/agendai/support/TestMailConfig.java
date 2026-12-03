@@ -12,4 +12,10 @@ public class TestMailConfig {
     public CapturingMailGateway capturingMailGateway() {
         return new CapturingMailGateway();
     }
+
+    /** Provedor de IA roteirizado (selecionado por app.ai.provider=fake no perfil de teste). */
+    @Bean
+    public FakeLlmProvider fakeLlmProvider() {
+        return new FakeLlmProvider();
+    }
 }

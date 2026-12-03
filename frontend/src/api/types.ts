@@ -243,3 +243,61 @@ export interface Agenda {
   appointments: AgendaAppointment[]
   blocks: AgendaBlock[]
 }
+
+// ------------------------------------------------------------- assistente
+
+export type ConversationKind = 'CUSTOMER' | 'ANALYTICS'
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'event'
+  text: string
+  at: string
+}
+
+/** Resumo montado pelo SERVIDOR com dados reais (nunca texto do modelo). */
+export interface ActionSummary {
+  businessName: string
+  serviceName: string
+  professionalName: string
+  startsAt: string
+  priceCents: number
+  durationMinutes: number
+}
+
+export interface PendingAction {
+  id: string
+  type: 'CREATE_APPOINTMENT' | 'CANCEL_APPOINTMENT'
+  status: string
+  expiresAt: string
+  summary: ActionSummary
+}
+
+export interface Conversation {
+  id: string
+  businessId: string
+  kind: ConversationKind
+  messages: ChatMessage[]
+  pendingActions: PendingAction[]
+}
+
+export interface SlotSuggestion {
+  startsAt: string
+  time: string
+  professionals: string[]
+}
+
+export interface AssistantReply {
+  conversationId: string
+  message: ChatMessage
+  pendingActions: PendingAction[]
+  slots: SlotSuggestion[]
+  slotsServiceId: string | null
+}
+
+export interface ActionOutcome {
+  actionId: string
+  status: 'EXECUTED' | 'FAILED' | 'REJECTED'
+  message: string
+  appointment: AppointmentView | null
+  alternatives: Array<{ startsAt: string; professionalId: string; professionalName: string }> | null
+}

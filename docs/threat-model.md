@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 5 (frontend).
+> Última revisão: Etapa 6 (assistente de IA).
 
 ## 1. Ativos
 
@@ -67,7 +67,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | I2 | Info disclosure | Enumeração de contas (login/cadastro/reset) | Respostas idênticas; Argon2 executado em todos os caminhos; e-mails enviados de forma assíncrona após o commit | ✅ testado (corpo idêntico) |
 | I3 | Info disclosure | Stack trace / SQL na resposta | `ProblemDetail` genérico; `include-stacktrace: never` | ✅ |
 | I4 | Info disclosure | Actuator expondo env/config | Apenas `health` exposto, sem detalhes | ✅ testado |
-| I5 | Info disclosure | Vazamento de dados entre conversas da IA | Conversa vinculada a `(user_id, business_id)` | 🟡 schema; E6 |
+| I5 | Info disclosure | Vazamento de dados entre conversas/usuários da IA | Conversa vinculada a `(user_id, business_id)`; consultas sempre pelo dono; ação de outra conversa → 404 | ✅ testado (`AssistantIT`) |
 | D1 | DoS | Abuso de `/availability`, reservas em massa e da IA | Rate limit por IP/usuário; 1 dia por consulta; busca de próximos horários limitada a 31 dias/10 itens; máx. 5 reservas futuras por cliente e negócio; agenda até 31 dias; orçamento de tokens da IA (E6) | ✅ (IA: E6) |
 | D2 | DoS | Consultas lentas travando conexões | `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` no papel do app | ✅ |
 | D3 | DoS | Corpos de requisição gigantes | Limites de tamanho (Tomcat/Nginx), multipart desabilitado | 🟡 |
@@ -84,9 +84,13 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | E4 | Elevation | Recuperação de senha alterar identidade/permissões | Reset só altera o hash da senha; e-mail e papéis não são tocados | ✅ |
 | E2 | Elevation | App comprometida executa DDL/DROP | Papel do app sem DDL e sem superusuário | ✅ testado |
 | E3 | Elevation | CORS amplo permite site malicioso | Allowlist explícita; `*` proibido na inicialização | ✅ testado |
-| L1 | LLM01 | Prompt injection (usuário ou dado cadastrado) | System prompt fixo; dados delimitados; ferramentas validadas no backend | ⏳ E6 |
-| L2 | LLM06 | IA executa ação sem consentimento | `ai_pending_actions` + confirmação do usuário pela UI, vinculada ao hash do payload | 🟡 schema; E6 |
-| L3 | LLM09 | IA inventa horários/preços | UI exibe dados estruturados das ferramentas, não o texto do modelo | ⏳ E6 |
+| L1 | LLM01 | Prompt injection (usuário ou dado cadastrado) | Prompt fixo que trata resultados como dados; identidade/negócio fora dos argumentos; validação de argumentos e campos permitidos; nada é executado sem o clique do usuário | ✅ testado (argumentos extras, ids de outro negócio) |
+| L4 | LLM02 | Saída insegura do modelo (XSS) | Texto do modelo exibido como texto puro (React), sem HTML/Markdown | ✅ testado (`AssistantChat.test.tsx`) |
+| L5 | LLM05/08 | Acesso excessivo do modelo a dados | Ferramentas de escopo mínimo; sem SQL; análise só para ADMIN, revalidado a cada mensagem | ✅ testado |
+| L6 | LLM10 | Consumo descontrolado (custo/DoS) | Rate limit por usuário, teto mensal de tokens por negócio, limite de iterações, tamanho de mensagem e conversa, uma mensagem por vez | ✅ testado |
+| L7 | LLM07 | Vazamento da chave da API | Chave só em variável de ambiente do backend; nunca exposta ao frontend nem logada | ✅ |
+| L2 | LLM06 | IA executa ação sem consentimento | Ferramentas só PROPÕEM; execução apenas por `POST …/confirm` do próprio usuário, com hash do payload, validade de 10 min, proposta nova expira a anterior e idempotência | ✅ testado (adulteração, expiração, substituição, duplo clique) |
+| L3 | LLM09 | IA inventa horários/preços | Horários só de `consultar_disponibilidade`; reserva revalidada; cartão e atalhos montados com dados do servidor | ✅ testado |
 
 ## 5. Limitações conhecidas
 
@@ -103,3 +107,5 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 - `PUT` de negócio, profissional e serviço tem semântica de substituição completa: campos omitidos são limpos (o frontend sempre envia o objeto inteiro).
 - Em dias de fim do horário de verão (horário local repetido) vale a primeira ocorrência; o Brasil não adota horário de verão atualmente.
 - Rate limit e limite de reservas por cliente reduzem, mas não eliminam, reservas abusivas com várias contas; confirmação por SMS ou sinal (depósito) ficam como evolução.
+- A trava de conversa (`busy_until`) expira em 3 min: se o processo cair no meio de uma resposta, a conversa fica bloqueada até lá.
+- O assistente não foi testado contra a API real neste ambiente (sem chave); `LiveAnthropicIT` cobre isso quando habilitado.

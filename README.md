@@ -3,7 +3,7 @@
 Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
 com assistente de IA que consulta a disponibilidade real e agenda por conversa.
 
-> **Status:** Etapas 1 a 5 concluídas: backend completo de agendamento e frontend responsivo.
+> **Status:** Etapas 1 a 6 concluídas: agendamento completo, frontend responsivo e assistente de IA.
 > O README completo (API, IA, exemplos) chega na Etapa 7.
 
 ## Stack
@@ -168,6 +168,36 @@ cd frontend
 npm run dev        # http://localhost:5173 (proxy de /api para VITE_DEV_API_TARGET, padrão :8081)
 npm test           # Vitest + Testing Library
 npm run build
+```
+
+## Assistente de IA (Etapa 6)
+
+O cliente pode agendar conversando ("quero um corte amanhã depois das 15h"), e o administrador pode
+perguntar sobre os dados do negócio ("quais serviços tiveram maior procura neste mês?").
+
+**Como configurar:**
+
+1. Crie uma chave em https://platform.claude.com (Console da Anthropic).
+2. No `.env`, defina `ANTHROPIC_API_KEY=...` e reinicie o backend. A chave fica só no servidor.
+3. Opcional: `AI_MODEL` (padrão `claude-opus-5-5`), `AI_EFFORT` (padrão `medium`),
+   `AI_MONTHLY_TOKEN_BUDGET_PER_BUSINESS`, `AI_RATE_LIMIT_PER_MINUTE`.
+
+Sem chave, tudo funciona, e o assistente exibe "Assistente indisponível".
+
+**Garantias:** a IA consulta apenas ferramentas do backend; nunca agenda ou cancela sozinha, porque o
+cliente confirma num cartão com dados do servidor; e a análise usa consultas fixas, sem SQL livre.
+Detalhes: [ADR-0004](docs/adr/0004-assistente-de-ia.md).
+
+| Endpoint | Descrição |
+|---|---|
+| `GET /api/v1/assistant/status` | IA configurada? |
+| `POST /api/v1/assistant/conversations` | `{businessId, kind: CUSTOMER\|ANALYTICS}` (análise: só ADMIN) |
+| `POST /api/v1/assistant/conversations/{id}/messages` | Envia mensagem; devolve resposta, ações pendentes e horários sugeridos |
+| `POST /api/v1/assistant/conversations/{id}/actions/{actionId}/confirm` · `/reject` | Confirma ou recusa a proposta |
+
+```bash
+# teste contra a API real (consome tokens; só roda com a chave definida)
+cd backend && ./mvnw test -Dtest=LiveAnthropicIT -Dai.live=true
 ```
 
 ## Segurança
