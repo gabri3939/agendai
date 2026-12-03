@@ -3,7 +3,7 @@
 Plataforma de agendamento inteligente para pequenos negócios (barbearias, salões, clínicas e autônomos),
 com assistente de IA que consulta a disponibilidade real e agenda por conversa.
 
-> **Status:** Etapas 1 e 2 concluídas: fundação, banco, autenticação, sessões e perfil.
+> **Status:** Etapas 1 a 3 concluídas: fundação, banco, autenticação, negócios, profissionais e serviços.
 > O README completo (API, IA, exemplos) chega na Etapa 7.
 
 ## Stack
@@ -95,6 +95,27 @@ cd frontend && npm test
 
 Em desenvolvimento os e-mails (confirmação, redefinição) aparecem no Mailpit: `http://localhost:8025`.
 Em produção, use `COOKIE_SECURE=true` (HTTPS obrigatório).
+
+## Negócios, profissionais e serviços (Etapa 3)
+
+Qualquer usuário pode criar um negócio e se torna **ADMIN** dele. Os papéis são **por negócio**:
+a mesma pessoa pode ser cliente em um lugar e profissional em outro.
+
+| Endpoint | Quem pode |
+|---|---|
+| `POST /api/v1/businesses` | qualquer usuário autenticado (máx. 5 negócios) |
+| `GET/PUT /api/v1/businesses/{id}` · `/settings` · `/working-hours` | leitura: membros · escrita: ADMIN |
+| `GET/POST /businesses/{id}/services` · `PUT /services/{sid}` | leitura: membros · escrita (preço, duração): ADMIN |
+| `GET/POST /businesses/{id}/professionals` | leitura: membros · criação: ADMIN |
+| `PUT /professionals/{pid}` · `/working-hours` · `/services` | ADMIN ou o próprio profissional |
+| `GET /businesses/{id}/members` · `DELETE /members/{userId}` | ADMIN (o último admin não pode sair) |
+| `GET/POST /businesses/{id}/invitations` · `DELETE /invitations/{iid}` | ADMIN |
+| `POST /api/v1/invitations/accept` | a conta cujo e-mail foi convidado |
+| `GET /api/v1/public/businesses?q=&city=&category=&page=&size=` | público (somente negócios ativos) |
+| `GET /api/v1/public/businesses/{slug}` | público: horários, serviços e profissionais ativos |
+
+Profissionais e administradores entram no negócio por **convite por e-mail**, que não revela
+se o e-mail já tem conta. Detalhes do isolamento entre negócios: [ADR-0003](docs/adr/0003-isolamento-multi-tenant.md).
 
 ## Segurança
 

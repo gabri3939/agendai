@@ -102,6 +102,34 @@ public abstract class PostgresIntegrationTest {
                 Map.of("email", email, "password", password, "fullName", "Maria Teste")), 202);
     }
 
+    // ---------------------------------------------------- cenários (Etapa 3)
+
+    protected String createBusiness(WebClient admin, String name) {
+        return assertStatus(admin.post("/api/v1/businesses", Map.of("name", name, "category", "BARBERSHOP",
+                "city", "São Paulo", "state", "SP", "description", "Negócio de teste")), 201).json().path("id").asText();
+    }
+
+    protected String createService(WebClient admin, String businessId, String name, int priceCents, int minutes) {
+        return assertStatus(admin.post("/api/v1/businesses/" + businessId + "/services",
+                Map.of("name", name, "priceCents", priceCents, "durationMinutes", minutes)), 201).json().path("id").asText();
+    }
+
+    protected String createProfessional(WebClient admin, String businessId, String name) {
+        return assertStatus(admin.post("/api/v1/businesses/" + businessId + "/professionals",
+                Map.of("name", name)), 201).json().path("id").asText();
+    }
+
+    /** Convida "email" como profissional vinculado a "professionalId" e aceita com a conta "invitee". */
+    protected void inviteAndAccept(WebClient admin, String businessId, String professionalId, String email, WebClient invitee) {
+        Map<String, Object> body = new java.util.HashMap<>(Map.of("email", email, "role", "PROFESSIONAL"));
+        if (professionalId != null) {
+            body.put("professionalId", professionalId);
+        }
+        assertStatus(admin.post("/api/v1/businesses/" + businessId + "/invitations", body), 202);
+        String token = mail.awaitToken(email, "Convite");
+        assertStatus(invitee.post("/api/v1/invitations/accept", Map.of("token", token)), 200);
+    }
+
     protected static WebClient.Response assertStatus(WebClient.Response res, int expected) {
         if (res.status() != expected) {
             throw new AssertionError("Esperado HTTP " + expected + ", recebido " + res.status() + ": " + res.body());

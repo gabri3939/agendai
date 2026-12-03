@@ -33,5 +33,5 @@ public record AuthProperties(
     /** Limites por minuto. */
     public record RateLimit(@Min(1) int loginPerIp, @Min(1) int loginPerEmail, @Min(1) int registerPerIp,
                             @Min(1) int passwordResetPerIp, @Min(1) int passwordResetPerEmail,
-                            @Min(1) int refreshPerIp) {}
+                            @Min(1) int refreshPerIp, @Min(1) int publicPerIp) {}
 }

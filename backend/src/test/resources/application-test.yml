@@ -16,6 +16,7 @@ app:
       password-reset-per-ip: 10000
       password-reset-per-email: 10000
       refresh-per-ip: 10000
+      public-per-ip: 10000
 
 logging:
   level:

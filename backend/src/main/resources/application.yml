@@ -113,3 +113,4 @@ app:
       password-reset-per-ip: 10
       password-reset-per-email: 3
       refresh-per-ip: 60
+      public-per-ip: 120

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private static final String AUTH_PREFIX = "/api/v1/auth/";
+    private static final String PUBLIC_PREFIX = "/api/v1/public/";
     private static final Set<String> AUTHENTICATED_AUTH_PATHS = Set.of("/api/v1/auth/logout-all");
 
     private final AuthCookies cookies;
@@ -30,6 +31,9 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (path.startsWith(AUTH_PREFIX) && !AUTHENTICATED_AUTH_PATHS.contains(path)) {
             return null;
+        }
+        if (path.startsWith(PUBLIC_PREFIX)) {
+            return null; // vitrine pública: não depende de sessão
         }
         return cookies.read(request, AuthCookies.ACCESS).orElse(null);
     }

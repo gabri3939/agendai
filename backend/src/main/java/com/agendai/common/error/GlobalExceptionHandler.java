@@ -80,6 +80,12 @@ public class GlobalExceptionHandler {
         return Problems.of(HttpStatus.CONFLICT, "CONFLICT", "A operação conflita com dados existentes.");
     }
 
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLock(Exception ex) {
+        return Problems.of(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION",
+                "Estes dados foram alterados por outra pessoa. Recarregue e tente novamente.");
+    }
+
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ProblemDetail handleMethod(HttpRequestMethodNotSupportedException ex) {
         return Problems.of(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Método não suportado.");

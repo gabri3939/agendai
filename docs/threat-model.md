@@ -1,7 +1,7 @@
 # Modelo de ameaças — AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
-> Última revisão: Etapa 2 (autenticação, sessões e perfil).
+> Última revisão: Etapa 3 (negócios, membros, profissionais e serviços).
 
 ## 1. Ativos
 
@@ -56,7 +56,7 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | T4 | Tampering | Mass assignment | DTOs por operação; `fail-on-unknown-properties` | ✅ testado (cadastro e perfil) |
 | R1 | Repudiation | Negar cancelamento/alteração | `appointment_history` append-only (REVOKE + trigger) | ✅ testado |
 | R2 | Repudiation | Ataques de autenticação sem rastro | `security_events` em transação própria (sobrevive a rollback), append-only, sem segredos | ✅ |
-| I1 | Info disclosure | IDOR/BOLA em agendamentos | Consultas sempre filtradas pelo principal autenticado + políticas | ⏳ E3/E4 |
+| I1 | Info disclosure | IDOR/BOLA (negócios, serviços, profissionais) | `BusinessAccess` + `findByIdAndBusinessId`; não membro → 404 idêntico a inexistente | ✅ testado (`TenantIsolationIT`); agendamentos: E4 |
 | I2 | Info disclosure | Enumeração de contas (login/cadastro/reset) | Respostas idênticas; Argon2 executado em todos os caminhos; e-mails enviados de forma assíncrona após o commit | ✅ testado (corpo idêntico) |
 | I3 | Info disclosure | Stack trace / SQL na resposta | `ProblemDetail` genérico; `include-stacktrace: never` | ✅ |
 | I4 | Info disclosure | Actuator expondo env/config | Apenas `health` exposto, sem detalhes | ✅ testado |
@@ -64,7 +64,13 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | D1 | DoS | Abuso de `/availability` e da IA | Rate limit, janela máxima de datas, orçamento de tokens (`ai_usage`) | ⏳ E4/E6 |
 | D2 | DoS | Consultas lentas travando conexões | `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` no papel do app | ✅ |
 | D3 | DoS | Corpos de requisição gigantes | Limites de tamanho (Tomcat/Nginx), multipart desabilitado | 🟡 |
-| E1 | Elevation | Cliente executa ação de admin (BFLA) | Deny-by-default + autorização por papel **por negócio** | 🟡 deny-by-default ✅; papéis E3 |
+| E1 | Elevation | Cliente/profissional executa ação de admin (BFLA) | Deny-by-default + papel **por negócio**; profissional só altera o próprio perfil/agenda | ✅ testado (`TenantIsolationIT`) |
+| E5 | Elevation | Convite usado por outra pessoa / rebaixamento de admin | Convite só aceito pela conta com o e-mail convidado; uso único; 7 dias; revogável; convite nunca rebaixa ADMIN | ✅ testado (`InvitationIT`) |
+| E6 | Elevation | Negócio sem administrador (remoção concorrente) | Lock do negócio (`FOR UPDATE`) + regra do último admin | ✅ |
+| I6 | Info disclosure | Enumeração de contas via convite de membros | Convite em vez de "adicionar usuário": resposta idêntica para qualquer e-mail | ✅ testado |
+| I7 | Info disclosure | Vitrine pública expondo dados internos | DTOs públicos próprios: só negócios/serviços/profissionais ativos, sem ids de usuário ou e-mails | ✅ testado |
+| T6 | Tampering | Curingas LIKE na busca pública | Escape de `%`, `_` e `\`; consultas parametrizadas | ✅ testado |
+| D4 | DoS | Abuso da vitrine pública e de cadastros | Rate limit por IP, página máx. 50, limites de negócios/serviços/profissionais/convites | ✅ |
 | S5 | Spoofing | JWT forjado (alg none, chave errada, iss/aud trocados, expirado, sessão inexistente) | HS256 fixo, validação de iss/aud/exp/sid, sessão revalidada no banco a cada requisição | ✅ testado (`JwtValidationIT`) |
 | S6 | Spoofing | Acesso após logout/troca de senha | Access token vinculado à sessão (`sid`); revogação tem efeito imediato | ✅ testado |
 | T5 | Tampering | CSRF | Double-submit cookie (`XSRF-TOKEN` + `X-XSRF-TOKEN`) + SameSite=Strict | ✅ testado |
@@ -86,3 +92,5 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 - O caminho "e-mail inexistente" da recuperação de senha não grava no banco, uma diferença de poucos milissegundos; o envio do e-mail (parte lenta) é assíncrono em ambos os casos.
 - Lista de senhas comuns é curta (referência); recomendável integrar a verificação k-anonymity do Have I Been Pwned.
 - Troca de e-mail da conta não está disponível (exigiria verificação do novo endereço); planejada como evolução.
+- Row-Level Security não adotado nesta fase; isolamento por política na aplicação + FKs compostas no banco. Ver ADR-0003.
+- `PUT` de negócio, profissional e serviço tem semântica de substituição completa: campos omitidos são limpos (o frontend sempre envia o objeto inteiro).
