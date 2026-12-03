@@ -62,6 +62,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Atrás do Nginx (Docker): "native" faz o Tomcat usar o IP real do cliente
+  # (X-Forwarded-For) SOMENTE quando a conexão vem de um proxy de rede privada.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
   error:
     include-stacktrace: never
     include-message: never

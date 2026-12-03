@@ -28,7 +28,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
               if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') onChange(options[(i - 1 + options.length) % options.length].value)
             }}
             className={cn(
-              'min-h-9 flex-1 rounded-lg px-3 text-sm font-medium transition-colors',
+              'min-h-9 flex-1 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
               active ? 'bg-surface text-fg shadow-[var(--shadow-soft)]' : 'text-muted hover:text-fg',
             )}
           >

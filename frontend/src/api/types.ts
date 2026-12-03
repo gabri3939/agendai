@@ -301,3 +301,29 @@ export interface ActionOutcome {
   appointment: AppointmentView | null
   alternatives: Array<{ startsAt: string; professionalId: string; professionalName: string }> | null
 }
+
+// -------------------------------------------------------------- dashboard
+
+export interface DashboardSummary {
+  total: number
+  active: number
+  completed: number
+  cancelled: number
+  noShow: number
+  revenueCents: number
+  cancellationRate: number
+  insufficientData: boolean
+}
+
+export interface Dashboard {
+  from: string
+  to: string
+  timezone: string
+  summary: DashboardSummary
+  previous: DashboardSummary
+  occupancy: { availableMinutes: number; bookedMinutes: number; rate: number; insufficientData: boolean }
+  topServices: Array<{ service: string; bookings: number; revenueCents: number }>
+  byHour: Array<{ key: number; bookings: number }>
+  byWeekday: Array<{ key: number; bookings: number }>
+  daily: Array<{ date: string; bookings: number; cancelled: number; revenueCents: number }>
+}

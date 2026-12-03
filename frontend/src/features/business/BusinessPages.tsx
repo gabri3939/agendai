@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Plus, Store } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError, errorMessage } from '@/api/client'
 import { businessApi } from '@/api/endpoints'
@@ -156,6 +156,12 @@ export function useBusinessContext() {
   return useOutletContext<BusinessContext>()
 }
 
+/** Página inicial do negócio: administrador vê o painel; profissional, a agenda. */
+export function BusinessHome() {
+  const { isAdmin } = useBusinessContext()
+  return <Navigate to={isAdmin ? 'painel' : 'agenda'} replace />
+}
+
 export function BusinessShell() {
   const { businessId = '' } = useParams()
   const business = useQuery({ queryKey: ['business', businessId], queryFn: () => businessApi.get(businessId), retry: false })
@@ -172,6 +178,7 @@ export function BusinessShell() {
   const b = business.data
   const isAdmin = b.myRole === 'ADMIN'
   const tabs = [
+    ...(isAdmin ? [{ to: 'painel', label: 'Painel' }] : []),
     { to: 'agenda', label: 'Agenda' },
     { to: 'servicos', label: 'Serviços' },
     { to: 'profissionais', label: isAdmin ? 'Profissionais' : 'Meu perfil' },

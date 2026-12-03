@@ -155,3 +155,8 @@ export const assistantApi = {
   reject: (id: string, actionId: string) =>
     http.post<import('./types').ActionOutcome>(`/api/v1/assistant/conversations/${id}/actions/${actionId}/reject`),
 }
+
+export const dashboardApi = {
+  get: (businessId: string, from: string, to: string) =>
+    http.get<import('./types').Dashboard>(`${B(businessId)}/dashboard${qs({ from, to })}`),
+}

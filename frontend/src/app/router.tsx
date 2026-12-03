@@ -23,6 +23,8 @@ const biz = () => import('@/features/business/BusinessPages')
 const BusinessesPage = lazy(() => biz().then((m) => ({ default: m.BusinessesPage })))
 const CreateBusinessPage = lazy(() => biz().then((m) => ({ default: m.CreateBusinessPage })))
 const BusinessShell = lazy(() => biz().then((m) => ({ default: m.BusinessShell })))
+const BusinessHome = lazy(() => biz().then((m) => ({ default: m.BusinessHome })))
+const DashboardPage = lazy(() => import('@/features/business/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const AgendaPage = lazy(() => import('@/features/business/AgendaPage').then((m) => ({ default: m.AgendaPage })))
 const catalog = () => import('@/features/business/CatalogPages')
 const ServicesPage = lazy(() => catalog().then((m) => ({ default: m.ServicesPage })))
@@ -89,7 +91,8 @@ export const router = createBrowserRouter([
             path: 'negocios/:businessId',
             element: page(<BusinessShell />),
             children: [
-              { index: true, element: <Navigate to="agenda" replace /> },
+              { index: true, element: page(<BusinessHome />) },
+              { path: 'painel', element: page(<DashboardPage />) },
               { path: 'agenda', element: page(<AgendaPage />) },
               { path: 'servicos', element: page(<ServicesPage />) },
               { path: 'profissionais', element: page(<ProfessionalsPage />) },

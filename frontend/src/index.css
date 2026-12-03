@@ -59,6 +59,12 @@
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
 
+  /* Gráficos (paleta validada: scripts do guia de dataviz, claro e escuro) */
+  --color-chart-1: #2a55c4;
+  --color-chart-2: #f47230;
+  --color-chart-grid: #e7eaf0;
+  --color-chart-axis: #c2c8d3;
+
   --radius-card: 1rem;
   --shadow-soft: 0 1px 2px rgb(13 16 22 / 0.04), 0 8px 24px -10px rgb(13 16 22 / 0.14);
   --shadow-lift: 0 2px 4px rgb(13 16 22 / 0.05), 0 18px 40px -14px rgb(13 16 22 / 0.22);
@@ -106,6 +112,10 @@
     --color-warning-soft: #2a2312;
     --color-danger: #f97066;
     --color-danger-soft: #2c1513;
+    --color-chart-1: #6b98f2;
+    --color-chart-2: #e76624;
+    --color-chart-grid: #232a37;
+    --color-chart-axis: #3a4252;
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.5);
     --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px -14px rgb(0 0 0 / 0.6);
     color-scheme: dark;
