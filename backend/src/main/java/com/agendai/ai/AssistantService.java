@@ -85,7 +85,8 @@ public class AssistantService {
     }
 
     public AssistantDtos.Status status() {
-        return new AssistantDtos.Status(provider.isConfigured(), provider.isConfigured() ? (provider.model() != null ? provider.model() : props.model()) : null);
+        return new AssistantDtos.Status(provider.isConfigured(),
+                provider.isConfigured() ? (provider.model() != null ? provider.model() : props.model()) : null, provider.name());
     }
 
     // ------------------------------------------------------------- conversas

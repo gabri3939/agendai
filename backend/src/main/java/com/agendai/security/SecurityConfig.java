@@ -83,6 +83,9 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
+                // Só informa se o assistente está ativo e qual provedor usa (Política de Privacidade).
+                .requestMatchers(HttpMethod.GET, "/api/v1/assistant/status").permitAll()
                 .anyRequest().authenticated());
         return http.build();
     }

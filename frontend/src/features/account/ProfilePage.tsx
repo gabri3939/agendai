@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Laptop, LogOut, Smartphone } from 'lucide-react'
+import { Laptop, LogOut, ShieldCheck, Smartphone } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError, errorMessage } from '@/api/client'
 import { authApi, meApi } from '@/api/endpoints'
 import type { Me } from '@/api/types'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, CardHeader, ErrorNotice, PageHeader, Spinner } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/Toast'
@@ -19,7 +19,15 @@ export function ProfilePage() {
   if (!me) return <Spinner />
   return (
     <>
-      <PageHeader title="Meu perfil" description="Seus dados, senha e dispositivos conectados." />
+      <PageHeader
+        title="Meu perfil"
+        description="Seus dados, senha e dispositivos conectados."
+        action={
+          <ButtonLink to="/app/privacidade" variant="secondary" icon={<ShieldCheck className="size-4" aria-hidden="true" />}>
+            Privacidade e meus dados
+          </ButtonLink>
+        }
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <ProfileForm me={me} />
         <PasswordForm />

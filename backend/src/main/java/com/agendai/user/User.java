@@ -46,6 +46,15 @@ public class User {
     @Column(name = "password_changed_at", nullable = false)
     private Instant passwordChangedAt;
 
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "terms_version", length = 20)
+    private String termsVersion;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -126,6 +135,31 @@ public class User {
         this.updatedAt = now;
     }
 
+    public void acceptTerms(String version, Instant now) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = now;
+    }
+
+    /**
+     * Exclusão a pedido do titular (LGPD, art. 18, VI): remove nome, e-mail,
+     * telefone e a senha. A linha permanece só para manter a integridade dos
+     * registros que outras partes precisam guardar (agendamentos do negócio,
+     * trilha de auditoria), sem identificar a pessoa.
+     */
+    public void anonymize(String unusablePasswordHash, Instant now) {
+        this.email = "excluido-" + id + "@agendai.invalid";
+        this.fullName = "Conta excluída";
+        this.phone = null;
+        this.passwordHash = unusablePasswordHash;
+        this.status = UserStatus.DELETED;
+        this.deletedAt = now;
+        this.failedLoginCount = 0;
+        this.lockedUntil = null;
+        this.updatedAt = now;
+    }
+
+    public Instant getTermsAcceptedAt() { return termsAcceptedAt; }
+    public String getTermsVersion() { return termsVersion; }
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }

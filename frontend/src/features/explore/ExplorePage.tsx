@@ -129,7 +129,7 @@ export function ExplorePage() {
                     {b.description && <p className="mt-3 line-clamp-2 text-sm text-muted">{b.description}</p>}
                     {(b.city || b.state) && (
                       <p className="mt-auto flex items-center gap-1.5 pt-4 text-xs text-subtle">
-                        <MapPin className="size-3.5" aria-hidden="true" /> {[b.city, b.state].filter(Boolean).join(' – ')}
+                        <MapPin className="size-3.5" aria-hidden="true" /> {[b.city, b.state].filter(Boolean).join(', ')}
                       </p>
                     )}
                   </Link>

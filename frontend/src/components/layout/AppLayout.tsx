@@ -2,6 +2,7 @@ import { CalendarDays, LogOut, Plus, Search, Store, UserRound } from 'lucide-rea
 import type { ComponentType } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useLogout, useMe } from '@/features/auth/session'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/lib/theme'
 import { Logo } from './Logo'
@@ -28,7 +29,7 @@ export function AppLayout() {
   const logout = useLogout()
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="app-shell min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         Pular para o conteúdo
       </a>
@@ -98,9 +99,10 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="conteudo" className="min-w-0 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
+      <main id="conteudo" className="app-main min-w-0 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
         <div className="mx-auto max-w-6xl">
           <Outlet />
+          <LegalLinks className="mt-16 border-t border-border pt-5" />
         </div>
       </main>
 

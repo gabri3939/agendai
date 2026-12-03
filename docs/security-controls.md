@@ -1,4 +1,4 @@
-# Controles de segurança — AgendAI
+# Controles de segurança do AgendAI
 
 Este documento lista **o que foi implementado**, **onde**, **como foi verificado** e **o que ainda falta**,
 usando como referência o OWASP ASVS 4 (nível 2 como alvo), o OWASP API Security Top 10 (2023) e o
@@ -12,7 +12,7 @@ Legenda da verificação: **T** = teste automatizado · **M** = verificado manua
 | Controle | Implementação | Verificação |
 |---|---|---|
 | Hash de senha forte | Argon2id (m=19 MiB, t=2, p=1) com prefixo `{argon2}`; reaplicado automaticamente se os parâmetros mudarem | T `AuthFlowIT.storesArgon2Hash` |
-| Política de senha | 10–128 caracteres, lista de senhas comuns, sem e-mail ou nome do usuário (NIST 800-63B) | T `PasswordPolicyTest` |
+| Política de senha | De 10 a 128 caracteres, lista de senhas comuns, sem e-mail ou nome do usuário (NIST 800-63B) | T `PasswordPolicyTest` |
 | Anti-enumeração | Respostas idênticas em cadastro, login e recuperação; hash calculado mesmo para e-mail inexistente; e-mails enviados depois do commit, de forma assíncrona | T `AuthFlowIT` (comparação de corpos) |
 | Força bruta / credential stuffing | Rate limit por IP **e** por e-mail; bloqueio progressivo de 1/5/15 min | T `RateLimitIT`, `AuthFlowIT.lockout`, `UserLockoutTest` |
 | Tokens fora do alcance de XSS | Access e refresh em cookies HttpOnly, Secure, SameSite=Strict; refresh restrito a `/api/v1/auth`; header `Authorization` ignorado | T `AuthFlowIT.sessionCookieFlags`, `JwtValidationIT.ignoresAuthorizationHeaderTokens` |
@@ -82,7 +82,26 @@ Legenda da verificação: **T** = teste automatizado · **M** = verificado manua
 | LLM10 Consumo descontrolado | Rate limit por usuário, teto mensal por negócio, limite de iterações, de tamanho e de mensagens simultâneas | T `AssistantIT.Guards` |
 | SQL pelo modelo | Inexistente: só consultas fixas | T `AssistantIT.toolSchemasNeverAcceptPrivilegedFields` |
 
-## 7. Limitações conhecidas e próximos passos
+## 7. Privacidade (LGPD) e terceiros
+
+| Controle | Implementação | Verificação |
+|---|---|---|
+| Aceite dos termos | Cadastro exige `acceptTerms=true`; data e versão gravadas em `users` | T `PrivacyIT.Terms`, `schemas.test.ts` |
+| Acesso e portabilidade | `GET /api/v1/me/data-export`: só dados da conta autenticada; `no-store`; evento `DATA_EXPORTED` | T `PrivacyIT.Export` (inclui dados de outra pessoa ausentes) |
+| Eliminação | Reautenticação + palavra `EXCLUIR`; cancela reservas futuras, apaga conversas e tokens, anonimiza; bloqueia o último ADMIN; evento `ACCOUNT_DELETED` | T `PrivacyIT.Deletion`, M (fluxo no navegador) |
+| Canal de contato | Público com CSRF, allowlist de campos e assuntos, sem caracteres de controle, limite por IP e por e-mail; não guarda IP; e-mail só para `APP_CONTACT_EMAIL` (não serve para enviar mensagens a terceiros) | T `PrivacyIT.Contact` |
+| Minimização | Exclusão remove observações dos agendamentos; contato sem IP nem navegador | T `PrivacyIT` |
+| Script de terceiros (VLibras) | Carregado só com consentimento salvo ou padrão de acessibilidade, desativável; CSP limitada a `vlibras.gov.br`, ao repositório oficial no jsDelivr e a 4 hashes de estilo | T `CookieNotice.test.tsx`, M (sem violações de CSP com o widget aberto) |
+| Mensagens de contato e auditoria | `contact_messages` sem `DELETE` para a aplicação | T `DatabaseSchemaIT.contactMessagesAreNotDeletable` |
+
+## 8. Falhas encontradas e corrigidas
+
+| Id | Falha | Impacto | Correção | Regressão |
+|---|---|---|---|---|
+| VULN-01 | O usuário da aplicação no banco tinha `SELECT/INSERT/UPDATE/DELETE` em `flyway_schema_history` (privilégios padrão do migrator) | Com uma injeção de SQL, seria possível adulterar o histórico de migrations | `REVOKE ALL` na V9 | T `DatabaseSchemaIT.cannotTouchMigrationHistory` |
+| BUG-01 | Com os arquivos do site em cache, a confirmação de e-mail (e a redefinição de senha e o convite) podia mostrar "Link inválido": uma montagem descartada do React consumia o token do fragmento da URL | Usuário sem conseguir ativar a conta | Token guardado em memória da página até o fim da navegação | M (Playwright: navegação a partir do cadastro) |
+
+## 9. Limitações conhecidas e próximos passos
 
 1. **HTTPS e HSTS** dependem de um terminador TLS (não incluído). Ative HSTS e `upgrade-insecure-requests` ao publicar.
 2. **Rate limit em memória**, por instância. Com escala horizontal, usar armazenamento compartilhado.
@@ -93,4 +112,7 @@ Legenda da verificação: **T** = teste automatizado · **M** = verificado manua
    criptografados, com acesso restrito e testes de restauração.
 7. **Varredura de dependências e imagens** (ex.: Dependabot, `npm audit`, Trivy) não está no CI.
 8. **Abas simultâneas** renovando a mesma sessão no mesmo instante podem encerrá-la (o reuso é detectado de propósito).
-9. O assistente **não foi exercitado contra a API real** neste ambiente (sem chave); `LiveAnthropicIT` cobre isso quando habilitado.
+9. O assistente roda com modelo local (Ollama) neste ambiente; a integração com a API da Anthropic é coberta por `LiveAnthropicIT` quando uma chave é configurada.
+10. Registros de segurança (`security_events`) não têm exclusão automática; definir prazo de retenção (mínimo de 6 meses pelo Marco Civil).
+11. O VLibras é carregado de servidores de terceiros: uma mudança na versão do widget pode exigir novos hashes na CSP.
+12. Os textos legais descrevem o funcionamento real do sistema, mas precisam de revisão jurídica e da identificação do controlador antes da operação.

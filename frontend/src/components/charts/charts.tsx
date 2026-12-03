@@ -65,7 +65,7 @@ export function ChartCard({
     <section className={cn('rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-[var(--shadow-soft)]', className)} aria-label={title}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-semibold">{title}</h3>
+          <h2 className="font-semibold">{title}</h2>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
         </div>
         <button
@@ -253,7 +253,7 @@ export function ColumnChart({ items, color, height = 200, ariaLabel, unit }: {
 
   return (
     <div ref={box} className="relative">
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block max-w-full" role="img" aria-label={ariaLabel}>
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block max-w-full" role="group" aria-label={ariaLabel}>
         {ticks(max).map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--color-chart-axis)' : 'var(--color-chart-grid)'} strokeWidth="1" />

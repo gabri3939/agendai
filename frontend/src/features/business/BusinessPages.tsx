@@ -106,7 +106,7 @@ export function BusinessFields({ register, errors }: { register: ReturnType<type
       <Input label="Bairro" {...register('district')} />
       <Input label="Cidade" {...register('city')} />
       <Select label="Estado" {...register('state')}>
-        <option value="">—</option>
+        <option value="">Selecione</option>
         {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
       </Select>
       <Input label="CEP" inputMode="numeric" error={errors.postalCode?.message} {...register('postalCode')} />
@@ -137,7 +137,7 @@ export function CreateBusinessPage() {
         <form noValidate onSubmit={handleSubmit((v) => create.mutate(v))} className="space-y-6 p-5 sm:p-6">
           {create.isError && <ErrorNotice message={errorMessage(create.error)} />}
           <BusinessFields register={register} errors={errors} />
-          <p className="text-sm text-muted">Começamos com segunda a sexta das 9h às 18h e sábado das 9h às 13h — ajuste em Configurações.</p>
+          <p className="text-sm text-muted">Começamos com segunda a sexta das 9h às 18h e sábado das 9h às 13h. Você pode ajustar em Configurações.</p>
           <Button type="submit" size="lg" variant="accent" loading={create.isPending}>Criar negócio</Button>
         </form>
       </Card>

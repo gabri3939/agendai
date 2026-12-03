@@ -25,7 +25,7 @@ import type {
 const B = (id: string) => `/api/v1/businesses/${encodeURIComponent(id)}`
 
 export const authApi = {
-  register: (body: { email: string; password: string; fullName: string; phone?: string }) =>
+  register: (body: { email: string; password: string; fullName: string; phone?: string; acceptTerms: boolean }) =>
     http.post<{ message: string }>('/api/v1/auth/register', body),
   verifyEmail: (token: string) => http.post<void>('/api/v1/auth/verify-email', { token }),
   resendVerification: (email: string) => http.post<{ message: string }>('/api/v1/auth/resend-verification', { email }),
@@ -46,6 +46,18 @@ export const meApi = {
   revokeSession: (id: string) => http.delete(`/api/v1/me/sessions/${id}`),
   appointments: (scope: 'upcoming' | 'past', page = 0) =>
     http.get<Page<AppointmentView>>(`/api/v1/me/appointments${qs({ scope, page, size: 20 })}`),
+  /** Cópia dos dados pessoais da conta (LGPD, art. 18). */
+  exportData: () => http.get<Record<string, unknown>>('/api/v1/me/data-export'),
+  /** Exclusão da conta: exige a senha atual e a palavra EXCLUIR. */
+  deleteAccount: (currentPassword: string) =>
+    http.post<void>('/api/v1/me/delete-account', { currentPassword, confirmation: 'EXCLUIR' }),
+}
+
+export type ContactSubject = 'DUVIDA' | 'SUPORTE' | 'PRIVACIDADE' | 'DIREITOS_TITULAR' | 'OUTRO'
+
+export const contactApi = {
+  send: (body: { name: string; email: string; subject: ContactSubject; message: string }) =>
+    http.post<{ protocol: string }>('/api/v1/contact', body),
 }
 
 export const publicApi = {
@@ -144,7 +156,7 @@ export function newIdempotencyKey(): string {
 }
 
 export const assistantApi = {
-  status: () => http.get<{ configured: boolean; model: string | null }>('/api/v1/assistant/status'),
+  status: () => http.get<{ configured: boolean; model: string | null; provider: string }>('/api/v1/assistant/status'),
   start: (businessId: string, kind: import('./types').ConversationKind) =>
     http.post<import('./types').Conversation>('/api/v1/assistant/conversations', { businessId, kind }),
   get: (id: string) => http.get<import('./types').Conversation>(`/api/v1/assistant/conversations/${id}`),

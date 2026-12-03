@@ -6,6 +6,7 @@ import { ApiError, setSessionExpiredHandler } from '@/api/client'
 import { router } from '@/app/router'
 import { ToastProvider } from '@/components/ui/Toast'
 import { ME_KEY } from '@/features/auth/session'
+import { ConsentProvider } from '@/lib/consent'
 import { ThemeProvider } from '@/lib/theme'
 import './index.css'
 
@@ -28,7 +29,9 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <ConsentProvider>
+            <RouterProvider router={router} />
+          </ConsentProvider>
         </ToastProvider>
       </QueryClientProvider>
     </ThemeProvider>

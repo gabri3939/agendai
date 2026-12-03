@@ -1,4 +1,4 @@
-# Modelo de ameaças — AgendAI
+# Modelo de ameaças do AgendAI
 
 > Metodologia: **STRIDE** por limite de confiança. Documento vivo: atualizado ao fim de cada etapa.
 > Última revisão: Etapa 7 (dashboard, Docker e endurecimento). Controles e verificação: [security-controls.md](security-controls.md).
@@ -7,7 +7,7 @@
 
 | Ativo | Sensibilidade | Onde vive |
 |---|---|---|
-| Credenciais (hash de senha) | Crítica | `users.password_hash` (Argon2id/BCrypt — Etapa 2) |
+| Credenciais (hash de senha) | Crítica | `users.password_hash` (Argon2id, Etapa 2) |
 | Tokens de sessão / refresh / reset | Crítica | Cookies HttpOnly; no banco apenas SHA-256 |
 | Dados pessoais (nome, e-mail, telefone) | Alta (LGPD) | `users` |
 | Agendamentos e histórico | Alta | `appointments`, `appointment_history` |
@@ -31,6 +31,8 @@
 3. **Backend → banco**: usuário `agendai_app` com DML apenas; DDL só via `agendai_migrator` (Flyway).
 4. **Backend → LLM**: as respostas do modelo são **não confiáveis** (podem conter instruções injetadas).
 5. **Backend → e-mail**: links de reset usam `APP_PUBLIC_URL` fixo (nunca o header `Host`).
+6. **Navegador → VLibras (gov.br)**: script de terceiro carregado no próprio site; limitado pela CSP e
+   desativável pelo usuário. É o único código de terceiros executado na página.
 
 ## 3. Atacantes considerados
 
@@ -91,6 +93,11 @@ Status: ✅ implementado e testado · 🟡 parcial · ⏳ planejado (etapa)
 | L7 | LLM07 | Vazamento da chave da API | Chave só em variável de ambiente do backend; nunca exposta ao frontend nem logada | ✅ |
 | I9 | Info disclosure | Swagger/Actuator/stack expostos em produção | Nginx só repassa `/api/`; backend sem porta publicada; Actuator só `health` | ✅ verificado no Docker |
 | E7 | Elevation | Fuga do contêiner / escalada no host | Usuários sem root, `read_only`, `cap_drop: ALL`, `no-new-privileges` | ✅ configurado |
+| I10 | Info disclosure | Exportar dados de outra pessoa (LGPD) | Identidade só do token, sem parâmetro de id; resposta `no-store` | ✅ testado |
+| E8 | Elevation | Excluir a conta de alguém com sessão roubada ou CSRF | Senha atual + palavra `EXCLUIR` + CSRF; último ADMIN bloqueado | ✅ testado |
+| D5 | DoS | Spam no formulário de contato ou uso como envio de e-mails a terceiros | Limite por IP e por e-mail; mensagem vai só para a caixa interna | ✅ testado |
+| T11 | Tampering | Script do VLibras comprometido na origem | CSP restrita ao domínio e ao repositório oficiais; hashes de estilo; desativável | ⚠️ risco residual aceito (acessibilidade) |
+| E9 | Elevation | App com privilégios no histórico do Flyway (VULN-01) | `REVOKE ALL` na V9 | ✅ corrigido e testado |
 | L2 | LLM06 | IA executa ação sem consentimento | Ferramentas só PROPÕEM; execução apenas por `POST …/confirm` do próprio usuário, com hash do payload, validade de 10 min, proposta nova expira a anterior e idempotência | ✅ testado (adulteração, expiração, substituição, duplo clique) |
 | L3 | LLM09 | IA inventa horários/preços | Horários só de `consultar_disponibilidade`; reserva revalidada; cartão e atalhos montados com dados do servidor | ✅ testado |
 

@@ -2,7 +2,7 @@
  * Formatação de valores e datas.
  *
  * A API devolve horários já no fuso do NEGÓCIO (ex.: "2026-12-09T10:00:00-03:00").
- * Para exibir, usamos a parte local da string — assim o horário mostrado é
+ * Para exibir, usamos a parte local da string. Assim, o horário mostrado é
  * sempre o do estabelecimento, independentemente do fuso do aparelho.
  */
 

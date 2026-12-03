@@ -65,7 +65,7 @@ export function AgendaPage() {
     return proFilter ? all.filter((p) => p.id === proFilter) : all
   }, [pros.data, isAdmin, myPro, proFilter])
 
-  const label = view === 'day' ? formatDateLong(anchor) : `${formatDateShort(start)} – ${formatDateShort(addDays(start, 6))}`
+  const label = view === 'day' ? formatDateLong(anchor) : `${formatDateShort(start)} a ${formatDateShort(addDays(start, 6))}`
   const step = view === 'day' ? 1 : 7
 
   return (
@@ -211,11 +211,11 @@ function DayTimeline({ date, isToday, tz, columns, appointments, blocks, onSelec
                       a.status === 'COMPLETED' ? 'border-success bg-success-soft' : a.status === 'NO_SHOW' ? 'border-danger bg-danger-soft' : 'border-primary bg-primary/12',
                     )}
                     style={{ top: top(minutesOf(a.startsAt)), height: Math.max(24, h) }}
-                    aria-label={`${localTime(a.startsAt)} ${a.serviceName} — ${a.customerName ?? 'cliente'}`}
+                    aria-label={`${localTime(a.startsAt)}, ${a.serviceName}, ${a.customerName ?? 'cliente'}`}
                   >
                     {h > 50 ? (
                       <>
-                        <p className="font-semibold tabular-nums">{localTime(a.startsAt)}–{localTime(a.endsAt)}</p>
+                        <p className="font-semibold tabular-nums">{localTime(a.startsAt)} às {localTime(a.endsAt)}</p>
                         <p className="truncate">{a.serviceName}</p>
                         <p className="truncate text-muted">{a.customerName}</p>
                       </>
@@ -304,7 +304,7 @@ function AgendaList({ days, appointments, blocks, onSelect, onSelectBlock, showP
               {dayBlocks.map((b) => (
                 <li key={b.id}>
                   <button type="button" onClick={() => onSelectBlock(b)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-left text-sm text-muted">
-                    <Ban className="size-4" aria-hidden="true" /> Bloqueado {localTime(b.startsAt)}–{localTime(b.endsAt)} · {b.professional.name}
+                    <Ban className="size-4" aria-hidden="true" /> Bloqueado das {localTime(b.startsAt)} às {localTime(b.endsAt)} · {b.professional.name}
                   </button>
                 </li>
               ))}
@@ -362,7 +362,7 @@ function AppointmentDialog({ businessId, appointment: a, onClose }: { businessId
       open
       onClose={onClose}
       title={a.serviceName}
-      description={<span className="first-letter:uppercase">{formatDateLong(localDate(a.startsAt))}, {localTime(a.startsAt)}–{localTime(a.endsAt)}</span>}
+      description={<span className="first-letter:uppercase">{formatDateLong(localDate(a.startsAt))}, {localTime(a.startsAt)} às {localTime(a.endsAt)}</span>}
       footer={active && (
         started ? (
           <>
@@ -377,9 +377,9 @@ function AppointmentDialog({ businessId, appointment: a, onClose }: { businessId
       <div className="space-y-4">
         {error && <ErrorNotice message={errorMessage(error)} />}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-muted">Cliente</dt><dd className="font-medium">{a.customerName ?? '—'}</dd>
+          <dt className="text-muted">Cliente</dt><dd className="font-medium">{a.customerName ?? 'Não informado'}</dd>
           <dt className="text-muted">Telefone</dt>
-          <dd>{a.customerPhone ? <a href={`tel:${a.customerPhone}`} className="inline-flex items-center gap-1.5 font-medium text-primary"><Phone className="size-3.5" aria-hidden="true" />{a.customerPhone}</a> : '—'}</dd>
+          <dd>{a.customerPhone ? <a href={`tel:${a.customerPhone}`} className="inline-flex items-center gap-1.5 font-medium text-primary"><Phone className="size-3.5" aria-hidden="true" />{a.customerPhone}</a> : 'Não informado'}</dd>
           <dt className="text-muted">Profissional</dt><dd>{a.professional.name}</dd>
           <dt className="text-muted">Valor</dt><dd>{formatMoney(a.priceCents)}</dd>
           <dt className="text-muted">Status</dt><dd><Badge tone={statusTone(a.status)}>{STATUS_LABELS[a.status]}</Badge></dd>
@@ -399,7 +399,7 @@ function BlockDialog({ businessId, block: b, onClose }: { businessId: string; bl
   })
   return (
     <Dialog open size="sm" onClose={onClose} title="Horário bloqueado"
-      description={`${b.professional.name} · ${localDate(b.startsAt).split('-').reverse().join('/')} ${localTime(b.startsAt)} – ${localDate(b.endsAt).split('-').reverse().join('/')} ${localTime(b.endsAt)}`}
+      description={`${b.professional.name} · ${localDate(b.startsAt).split('-').reverse().join('/')} ${localTime(b.startsAt)} até ${localDate(b.endsAt).split('-').reverse().join('/')} ${localTime(b.endsAt)}`}
       footer={<><Button variant="secondary" onClick={onClose}>Fechar</Button><Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Remover bloqueio</Button></>}>
       {remove.isError ? <ErrorNotice message={errorMessage(remove.error)} /> : <p className="text-sm text-muted">{b.reason ?? 'Sem motivo informado.'}</p>}
     </Dialog>

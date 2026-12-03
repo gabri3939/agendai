@@ -1,5 +1,5 @@
 -- =============================================================
--- DADOS DE DEMONSTRAÇÃO — somente para desenvolvimento local.
+-- DADOS DE DEMONSTRAÇÃO, somente para desenvolvimento local.
 -- Preenche os últimos 30 dias de UM negócio com atendimentos passados
 -- (concluídos, cancelados e faltas), para visualizar o dashboard.
 --

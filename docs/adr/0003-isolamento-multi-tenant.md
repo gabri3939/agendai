@@ -1,4 +1,4 @@
-# ADR-0003 — Isolamento entre negócios (multi-tenant) e Row-Level Security
+# ADR-0003: Isolamento entre negócios (multi-tenant) e Row-Level Security
 
 **Status:** aceito (Etapa 3)
 

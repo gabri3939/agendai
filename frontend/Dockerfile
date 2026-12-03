@@ -5,6 +5,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Identificação do controlador nas políticas (razão social e CNPJ). Opcional.
+ARG VITE_LEGAL_CONTROLLER=""
+ENV VITE_LEGAL_CONTROLLER=$VITE_LEGAL_CONTROLLER
 RUN npm run build
 
 # ---------- runtime ----------

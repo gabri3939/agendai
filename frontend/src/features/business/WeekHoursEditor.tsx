@@ -45,7 +45,7 @@ interface Props {
 
 /**
  * Editor da semana: cada dia pode estar fechado ou ter várias faixas.
- * Um intervalo (ex.: almoço) é representado por duas faixas: 09–12 e 13–18.
+ * Um intervalo (ex.: almoço) é representado por duas faixas: 9h às 12h e 13h às 18h.
  */
 export function WeekHoursEditor({ initial, saving, onSave, hint }: Props) {
   const [week, setWeek] = useState<Range[][]>(() => toWeek(initial))
@@ -85,7 +85,7 @@ export function WeekHoursEditor({ initial, saving, onSave, hint }: Props) {
                       onChange={(e) => set(d, ranges.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}
                       className={cn(controlClass, 'h-10 w-28')}
                     />
-                    <span className="text-subtle" aria-hidden="true">–</span>
+                    <span className="text-sm text-subtle" aria-hidden="true">às</span>
                     <input
                       type="time"
                       step={300}

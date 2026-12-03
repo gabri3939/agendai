@@ -23,7 +23,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Respostas de erro consistentes (RFC 9457 — Problem Details), sem stack trace,
+ * Respostas de erro consistentes (RFC 9457, Problem Details), sem stack trace,
  * SQL, caminhos ou nomes de classes internas.
  */
 @RestControllerAdvice

@@ -75,12 +75,12 @@ export function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const { register, handleSubmit, setError, formState: { errors } } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { phone: '' },
+    defaultValues: { phone: '', acceptTerms: false },
   })
 
   const signup = useMutation({
     mutationFn: (v: z.output<typeof registerSchema>) =>
-      authApi.register({ email: v.email, password: v.password, fullName: v.fullName, phone: v.phone || undefined }),
+      authApi.register({ email: v.email, password: v.password, fullName: v.fullName, phone: v.phone || undefined, acceptTerms: v.acceptTerms }),
     onSuccess: (_, v) => setSentTo(v.email),
     onError: (e) => {
       if (e instanceof ApiError && e.code === 'WEAK_PASSWORD') setError('password', { message: e.message })
@@ -132,6 +132,33 @@ export function RegisterPage() {
           {...register('password')}
         />
         <Input label="Confirme a senha" type="password" autoComplete="new-password" error={errors.confirm?.message} {...register('confirm')} />
+        <div>
+          <label className="flex items-start gap-3 text-sm text-muted">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 rounded border-border accent-[var(--color-primary)]"
+              aria-invalid={errors.acceptTerms ? true : undefined}
+              aria-describedby={errors.acceptTerms ? 'aceite-erro' : undefined}
+              {...register('acceptTerms')}
+            />
+            <span>
+              Li e aceito os{' '}
+              <Link to="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">
+                Termos de Uso<span className="sr-only"> (abre em nova aba)</span>
+              </Link>{' '}
+              e a{' '}
+              <Link to="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">
+                Política de Privacidade<span className="sr-only"> (abre em nova aba)</span>
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.acceptTerms && (
+            <p id="aceite-erro" role="alert" className="mt-1.5 text-sm text-danger">
+              {errors.acceptTerms.message}
+            </p>
+          )}
+        </div>
         <Button type="submit" size="lg" variant="accent" className="w-full" loading={signup.isPending}>
           Criar conta
         </Button>

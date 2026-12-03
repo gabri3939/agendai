@@ -112,7 +112,7 @@ public class AssistantActionService {
             AppointmentView view = booking.book(user, request, "ai-" + a.id(), Source.AI_ASSISTANT).appointment();
             if (actions.markExecuted(a.id(), view.id())) {
                 conversations.appendEvent(c.id(), "O cliente CONFIRMOU a proposta " + a.id() + ". Resultado: agendamento "
-                        + view.id() + " criado — " + view.service().name() + " com " + view.professional().name()
+                        + view.id() + " criado: " + view.service().name() + " com " + view.professional().name()
                         + " em " + view.startsAt() + ".");
             }
             return new ActionOutcome(a.id(), Status.EXECUTED.name(), "Agendamento confirmado!", view, null);

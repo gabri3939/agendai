@@ -45,7 +45,7 @@
   --color-surface-2: #eef1f6;
   --color-fg: #161a22;
   --color-muted: #4f5869;
-  --color-subtle: #667085;
+  --color-subtle: #5f6979;
   --color-border: #d9dee7;
   --color-primary: #2a55c4;
   --color-primary-hover: #1f419c;
@@ -182,5 +182,136 @@
       linear-gradient(to right, color-mix(in oklab, var(--color-border) 55%, transparent) 1px, transparent 1px),
       linear-gradient(to bottom, color-mix(in oklab, var(--color-border) 55%, transparent) 1px, transparent 1px);
     background-size: auto, auto, 44px 44px, 44px 44px;
+  }
+}
+
+/* ------------------------------------------------------- documentos legais */
+@layer components {
+  .legal-prose {
+    color: var(--color-muted);
+    line-height: 1.7;
+  }
+  .legal-prose > * + * {
+    margin-top: 0.85rem;
+  }
+  .legal-prose strong {
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+  .legal-prose a {
+    color: var(--color-primary);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .legal-prose ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .legal-prose ul > li + li {
+    margin-top: 0.4rem;
+  }
+  .legal-prose h3 {
+    color: var(--color-fg);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1.4rem;
+  }
+
+  .legal-table th,
+  .legal-table td {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .legal-table th {
+    color: var(--color-fg);
+    font-weight: 600;
+    background: var(--color-surface-2);
+  }
+  .legal-table td {
+    color: var(--color-muted);
+  }
+  .legal-table td:first-child {
+    color: var(--color-fg);
+    font-weight: 500;
+  }
+  /* Celular: cada linha vira um cartão, sem rolagem horizontal. */
+  @media (max-width: 639px) {
+    .legal-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .legal-table tr {
+      display: block;
+      border: 1px solid var(--color-border);
+      border-radius: 0.9rem;
+      padding: 0.4rem 0.2rem;
+      margin-bottom: 0.75rem;
+      background: var(--color-surface);
+    }
+    .legal-table td {
+      display: block;
+      border: 0;
+      padding: 0.35rem 0.8rem;
+    }
+    .legal-table td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--color-subtle);
+      text-transform: uppercase;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------- VLibras
+ * O widget oficial (v7) cria #vlibras-access-wrapper com um botão fixo de 40px
+ * a 10px da borda direita, no centro vertical. Em telas menores que 1280px:
+ *  - o host vira um contêiner fixo (com transform), e o botão passa a ser
+ *    posicionado em relação a ele: fica com 34px e encostado na borda;
+ *  - o conteúdo ganha um respiro à direita para o botão nunca cobrir textos,
+ *    campos ou botões (gutter total de 34px ou mais).
+ * Em telas largas, as margens do layout já são maiores que a área do botão.
+ */
+@media (max-width: 1279px) {
+  #vlibras-access-wrapper {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 100dvh;
+    z-index: 2147483639;
+    transform: translateX(8.5px) scale(0.85);
+    transform-origin: right center;
+  }
+  /* Público e login: os blocos internos já têm 16px (24px a partir de 640px). */
+  html.vlibras-on main#conteudo:not(.app-main),
+  html.vlibras-on body > #root footer {
+    padding-right: 18px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  html.vlibras-on main#conteudo:not(.app-main),
+  html.vlibras-on body > #root footer {
+    padding-right: 10px;
+  }
+}
+/* Área logada: o próprio main tem o gutter; até 1024px ele passa a 34px à direita. */
+@media (max-width: 1023px) {
+  html.vlibras-on main.app-main {
+    padding-right: 34px;
+  }
+}
+/* Faixas com rolagem lateral encostam na borda (-mx-4); com o VLibras ativo,
+   param antes da área do botão. */
+@media (max-width: 639px) {
+  html.vlibras-on .scroll-strip {
+    margin-right: 0;
   }
 }

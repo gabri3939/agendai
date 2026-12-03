@@ -96,6 +96,10 @@ app:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   public-url: ${APP_PUBLIC_URL:http://localhost:5173}
   mail-from: ${MAIL_FROM:nao-responda@agendai.local}
+  privacy:
+    # Caixa que recebe o canal de contato (dúvidas e pedidos LGPD)
+    contact-email: ${APP_CONTACT_EMAIL:contato@agendai.local}
+    contact-per-ip-minute: 5
   security:
     jwt:
       secret: ${JWT_SECRET}
@@ -125,7 +129,7 @@ app:
     provider: ${AI_PROVIDER:anthropic}
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${AI_MODEL:claude-opus-5-5}
-    # low | medium | high | xhigh | max — custo x profundidade de raciocínio
+    # low | medium | high | xhigh | max: custo x profundidade de raciocínio
     effort: ${AI_EFFORT:medium}
     # Fallback do servidor quando o modelo recusa por classificador de segurança
     refusal-fallback: ${AI_REFUSAL_FALLBACK:true}

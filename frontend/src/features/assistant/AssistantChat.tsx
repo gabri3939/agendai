@@ -340,7 +340,7 @@ function OutcomeCard({ outcome, onPick }: { outcome: ActionOutcome; onPick: (tex
       <p className={cn('font-semibold', ok ? 'text-success' : 'text-danger')}>{outcome.message}</p>
       {ok && outcome.appointment && (
         <p className="mt-1 text-fg">
-          {outcome.appointment.service.name} com {outcome.appointment.professional.name} —{' '}
+          {outcome.appointment.service.name} com {outcome.appointment.professional.name},{' '}
           {capitalize(formatDateLong(localDate(outcome.appointment.startsAt)))}, {localTime(outcome.appointment.startsAt)}.{' '}
           <Link to="/app/agendamentos" className="font-medium text-primary underline">Ver meus agendamentos</Link>
         </p>

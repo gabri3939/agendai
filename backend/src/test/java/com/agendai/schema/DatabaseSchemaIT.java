@@ -167,6 +167,22 @@ class DatabaseSchemaIT extends PostgresIntegrationTest {
         }
 
         @Test
+        @DisplayName("não lê nem altera o histórico de migrations (regressão de VULN-01)")
+        void cannotTouchMigrationHistory() {
+            assertThatThrownBy(() -> app.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class))
+                .satisfies(ex -> assertThat(sqlState(ex)).isEqualTo("42501"));
+            assertThatThrownBy(() -> app.update("DELETE FROM flyway_schema_history"))
+                .satisfies(ex -> assertThat(sqlState(ex)).isEqualTo("42501"));
+        }
+
+        @Test
+        @DisplayName("mensagens de contato não podem ser apagadas pela aplicação")
+        void contactMessagesAreNotDeletable() {
+            assertThatThrownBy(() -> app.update("DELETE FROM contact_messages"))
+                .satisfies(ex -> assertThat(sqlState(ex)).isEqualTo("42501"));
+        }
+
+        @Test
         @DisplayName("a aplicação não conecta como superusuário")
         void appIsNotSuperuser() {
             Boolean superuser = app.queryForObject(

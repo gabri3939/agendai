@@ -96,7 +96,7 @@ function AppointmentCard({ appointment: a, onCancel, onReschedule }: { appointme
           <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
             <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
-              {capitalize(formatDateLong(localDate(a.startsAt)))}, {localTime(a.startsAt)}–{localTime(a.endsAt)}
+              {capitalize(formatDateLong(localDate(a.startsAt)))}, {localTime(a.startsAt)} às {localTime(a.endsAt)}
             </span>
           </p>
           <p className="mt-0.5 flex items-start gap-1.5 text-sm text-muted">

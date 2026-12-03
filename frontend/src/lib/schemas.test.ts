@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newPassword, optionalPhone, registerSchema } from './schemas'
+import { newPassword, optionalPhone, contactSchema, registerSchema } from './schemas'
 
 describe('validações do frontend', () => {
   it('segue a política de senha do backend', () => {
@@ -22,9 +22,27 @@ describe('validações do frontend', () => {
       password: 'Correta-Cavalo-Bateria-42',
       confirm: 'outra-coisa-qualquer',
       phone: '',
+      acceptTerms: true,
     })
     expect(result.success).toBe(false)
     expect(result.error?.issues[0].path).toEqual(['confirm'])
+  })
+
+  it('exige o aceite dos Termos de Uso e da Política de Privacidade no cadastro', () => {
+    const base = { fullName: 'Maria Teste', email: 'maria@teste.com', password: 'Correta-Cavalo-Bateria-42', confirm: 'Correta-Cavalo-Bateria-42', phone: '' }
+    const refused = registerSchema.safeParse({ ...base, acceptTerms: false })
+    expect(refused.success).toBe(false)
+    expect(refused.error?.issues[0].path).toEqual(['acceptTerms'])
+    expect(registerSchema.safeParse({ ...base, acceptTerms: true }).success).toBe(true)
+  })
+
+  it('valida o formulário de contato (assunto permitido e tamanho da mensagem)', () => {
+    const ok = { name: 'Joana Souza', email: 'joana@teste.com', subject: 'DIREITOS_TITULAR', message: 'Quero acessar meus dados.' }
+    expect(contactSchema.safeParse(ok).success).toBe(true)
+    expect(contactSchema.safeParse({ ...ok, subject: 'ADMIN' }).success).toBe(false)
+    expect(contactSchema.safeParse({ ...ok, message: 'curta' }).success).toBe(false)
+    expect(contactSchema.safeParse({ ...ok, message: 'x'.repeat(2001) }).success).toBe(false)
+    expect(contactSchema.safeParse({ ...ok, name: '<script>' }).success).toBe(false)
   })
 
   it('rejeita nomes com marcação HTML', () => {

@@ -99,7 +99,7 @@ public abstract class PostgresIntegrationTest {
 
     protected void register(WebClient web, String email, String password) {
         assertStatus(web.post("/api/v1/auth/register",
-                Map.of("email", email, "password", password, "fullName", "Maria Teste")), 202);
+                Map.of("email", email, "password", password, "fullName", "Maria Teste", "acceptTerms", true)), 202);
     }
 
     // ---------------------------------------------------- cenários (Etapa 3)

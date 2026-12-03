@@ -41,7 +41,7 @@ export function ServicesPage() {
     <Card>
       <CardHeader
         title="Serviços"
-        description="Preço e duração são definidos aqui — o cliente nunca altera esses valores."
+        description="Preço e duração são definidos aqui. O cliente nunca altera esses valores."
         action={isAdmin && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Novo serviço</Button>}
       />
       {services.isPending && <Spinner />}
@@ -203,7 +203,7 @@ export function ProfessionalsPage() {
                   <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent" aria-hidden="true">{p.name.slice(0, 1)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
-                    <span className="block truncate text-xs text-subtle">{p.specialty ?? '—'}</span>
+                    <span className="block truncate text-xs text-subtle">{p.specialty ?? 'Sem especialidade'}</span>
                   </span>
                   {!p.active && <Badge>Inativo</Badge>}
                 </button>

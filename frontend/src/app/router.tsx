@@ -1,11 +1,12 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate, useRouteError } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, useRouteError } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { ButtonLink } from '@/components/ui/Button'
 import { EmptyState, Spinner } from '@/components/ui/Card'
 import { RequireAuth } from '@/features/auth/session'
 import { LandingPage } from '@/features/landing/LandingPage'
+import { CookieNotice } from '@/features/legal/CookieNotice'
 
 // Áreas maiores carregadas sob demanda (bundle inicial menor no celular).
 const auth = () => import('@/features/auth/AuthPages')
@@ -32,6 +33,12 @@ const ProfessionalsPage = lazy(() => catalog().then((m) => ({ default: m.Profess
 const admin = () => import('@/features/business/AdminPages')
 const TeamPage = lazy(() => admin().then((m) => ({ default: m.TeamPage })))
 const SettingsPage = lazy(() => admin().then((m) => ({ default: m.SettingsPage })))
+const PrivacyCenterPage = lazy(() => import('@/features/account/PrivacyCenterPage').then((m) => ({ default: m.PrivacyCenterPage })))
+const PrivacyPolicyPage = lazy(() => import('@/features/legal/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })))
+const TermsPage = lazy(() => import('@/features/legal/TermsPage').then((m) => ({ default: m.TermsPage })))
+const CookiesPage = lazy(() => import('@/features/legal/CookiesPage').then((m) => ({ default: m.CookiesPage })))
+const AccessibilityPage = lazy(() => import('@/features/legal/AccessibilityPage').then((m) => ({ default: m.AccessibilityPage })))
+const ContactPage = lazy(() => import('@/features/legal/ContactPage').then((m) => ({ default: m.ContactPage })))
 const AnalyticsAssistantPage = lazy(() => import('@/features/assistant/AnalyticsAssistantPage').then((m) => ({ default: m.AnalyticsAssistantPage })))
 
 const page = (node: ReactNode) => <Suspense fallback={<Spinner className="min-h-[50dvh]" />}>{node}</Suspense>
@@ -59,8 +66,19 @@ function RouteError() {
   )
 }
 
+/** Raiz: elementos presentes em todas as páginas (aviso de cookies). */
+function RootShell() {
+  return (
+    <>
+      <Outlet />
+      <CookieNotice />
+    </>
+  )
+}
+
 export const router = createBrowserRouter([
   {
+    element: <RootShell />,
     errorElement: <RouteError />,
     children: [
       {
@@ -69,6 +87,11 @@ export const router = createBrowserRouter([
           { index: true, element: <LandingPage /> },
           { path: 'explorar', element: page(<ExplorePage />) },
           { path: 'n/:slug', element: page(<BusinessPage />) },
+          { path: 'privacidade', element: page(<PrivacyPolicyPage />) },
+          { path: 'termos', element: page(<TermsPage />) },
+          { path: 'cookies', element: page(<CookiesPage />) },
+          { path: 'acessibilidade', element: page(<AccessibilityPage />) },
+          { path: 'contato', element: page(<ContactPage />) },
           { path: '*', element: <NotFound /> },
         ],
       },
@@ -85,6 +108,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="agendamentos" replace /> },
           { path: 'agendamentos', element: page(<MyAppointmentsPage />) },
           { path: 'perfil', element: page(<ProfilePage />) },
+          { path: 'privacidade', element: page(<PrivacyCenterPage />) },
           { path: 'negocios', element: page(<BusinessesPage />) },
           { path: 'negocios/novo', element: page(<CreateBusinessPage />) },
           {

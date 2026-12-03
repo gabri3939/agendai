@@ -18,7 +18,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ to = '/', className }: { to?: string; className?: string }) {
   return (
-    <Link to={to} className={cn('flex items-center gap-2.5 rounded-xl', className)} aria-label="AgendAI — página inicial">
+    <Link to={to} className={cn('flex items-center gap-2.5 rounded-xl', className)} aria-label="AgendAI, página inicial">
       <LogoMark />
       <span className="font-display text-lg font-semibold tracking-tight">
         Agend<span className="bg-gradient-to-r from-deep-500 to-violet-500 bg-clip-text text-transparent">AI</span>

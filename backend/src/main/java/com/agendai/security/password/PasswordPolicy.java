@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Política de senhas alinhada ao NIST SP 800-63B / OWASP ASVS V2.1:
- * comprimento (10–128), sem regras de composição arbitrárias, bloqueio de
+ * comprimento (de 10 a 128), sem regras de composição arbitrárias, bloqueio de
  * senhas comuns e de senhas derivadas dos dados do próprio usuário.
  * O limite superior também evita DoS com entradas gigantes no Argon2.
  */

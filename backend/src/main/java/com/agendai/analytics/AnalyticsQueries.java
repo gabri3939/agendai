@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Indicadores calculados a partir dos dados REAIS do banco, sempre filtrados
  * pelo negócio (business_id) e com consultas fixas e parametrizadas. Usado pelo
- * dashboard e pelas ferramentas do assistente de análise — o modelo nunca envia SQL.
+ * dashboard e pelas ferramentas do assistente de análise. O modelo nunca envia SQL.
  *
  * Período: datas locais do negócio [de, até] (inclusive), no máximo 366 dias.
  * Faturamento estimado: soma dos preços (snapshot) dos atendimentos não cancelados

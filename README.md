@@ -20,6 +20,7 @@ Projeto full-stack completo, feito com foco em **consistência de dados, seguran
 - [Assistente de IA: configuração](#assistente-de-ia-configuração)
 - [API REST: exemplos](#api-rest-exemplos)
 - [Segurança](#segurança)
+- [Privacidade (LGPD) e acessibilidade](#privacidade-lgpd-e-acessibilidade)
 - [Decisões e limitações](#decisões-e-limitações)
 
 ---
@@ -45,6 +46,13 @@ Projeto full-stack completo, feito com foco em **consistência de dados, seguran
 - **Dashboard**: agendamentos, confirmados, cancelamentos, faturamento estimado, taxa de ocupação, evolução
   diária, serviços mais procurados, horários e dias de maior demanda, com comparação ao período anterior.
 - **Análise com IA**: "quais serviços tiveram maior procura neste mês?", respondida com os dados reais.
+
+**Privacidade, documentos legais e acessibilidade**
+- Política de Privacidade, Termos de Uso, Política de Cookies e página de Acessibilidade, com links no rodapé.
+- Aceite dos termos no cadastro (data e versão registradas).
+- Direitos do titular (LGPD): baixar uma cópia dos dados (JSON), corrigir o perfil, excluir a conta (com
+  anonimização) e abrir pedidos pelo canal de contato.
+- Aviso e preferências de cookies; widget oficial do **VLibras** (Libras) na lateral direita.
 
 **Garantias de consistência**
 - Nenhuma reserva sobreposta, **mesmo com requisições simultâneas** (testado com threads concorrentes).
@@ -94,7 +102,7 @@ Estrutura de pastas:
 ```
 agendai/
 ├── backend/                  API (com.agendai.{auth,user,business,catalog,scheduling,analytics,ai,security,common,config})
-│   └── src/main/resources/db/migration   migrations Flyway V1–V8
+│   └── src/main/resources/db/migration   migrations Flyway V1 a V9
 ├── frontend/                 SPA (src/{app,api,components,features,lib}) + nginx/
 ├── infra/postgres/init/      criação dos papéis do banco (privilégio mínimo)
 ├── infra/dev/demo-data.sql   dados de demonstração para o dashboard
@@ -176,6 +184,8 @@ Todas estão documentadas em [`.env.example`](.env.example). Principais:
 | `JWT_SECRET` | Chave HMAC (mín. 256 bits, Base64) dos tokens de acesso |
 | `COOKIE_SECURE` | `true` com HTTPS; `false` só para acessar por HTTP fora de `localhost` |
 | `APP_PUBLIC_URL` / `WEB_PUBLIC_URL` | URL do site usada nos links de e-mail e na lista de origens do CORS |
+| `APP_CONTACT_EMAIL` | Caixa que recebe o canal de contato e os pedidos LGPD |
+| `VITE_LEGAL_CONTROLLER` | Razão social e CNPJ do controlador, exibidos nas políticas (usado no build do frontend) |
 | `MAIL_*` | Servidor SMTP (Mailpit em desenvolvimento) |
 | `ANTHROPIC_API_KEY`, `AI_*` | Assistente de IA (ver abaixo) |
 
@@ -207,8 +217,8 @@ primeira vez. Para recriar o banco do zero: `docker compose down -v`. **Isso apa
 ## Testes
 
 ```bash
-cd backend && ./mvnw test     # 163 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
-cd frontend && npm test       # 35 testes
+cd backend && ./mvnw test     # 177 testes, 1 opcional (Testcontainers sobe um PostgreSQL real; precisa do Docker)
+cd frontend && npm test       # 41 testes
 ```
 
 Destaques:
@@ -341,6 +351,43 @@ Resumo: senhas com Argon2id; sessão em cookies HttpOnly/Secure/SameSite=Strict,
 detecção de reuso de token; CSRF; autorização por negócio com 404 para quem não é membro; FKs compostas;
 banco com privilégio mínimo; restrição de exclusão contra reservas sobrepostas; rate limiting; CSP estrita;
 contêineres sem root e somente leitura; IA que só propõe ações.
+
+---
+
+## Privacidade (LGPD) e acessibilidade
+
+**Páginas:** `/privacidade`, `/termos`, `/cookies`, `/acessibilidade` e `/contato` (públicas) e
+`/app/privacidade` (área logada, "Privacidade e meus dados").
+
+| Direito do titular (LGPD, art. 18) | Como funciona |
+|---|---|
+| Acesso e portabilidade | `GET /api/v1/me/data-export`: JSON com conta, vínculos, agendamentos, conversas com o assistente, sessões, registros de segurança e mensagens de contato. Só da própria conta. |
+| Correção | Perfil (nome e celular); demais dados pelo canal de contato. |
+| Eliminação | `POST /api/v1/me/delete-account` com a senha atual e a palavra `EXCLUIR`. Cancela agendamentos futuros, apaga conversas, sessões e tokens, remove vínculos e anonimiza nome, e-mail, telefone e senha. Bloqueado se a pessoa for a única administradora de um negócio. |
+| Demais pedidos | `POST /api/v1/contact` (público, com CSRF e limite de envios). A mensagem vai só para `APP_CONTACT_EMAIL`, nunca para o e-mail digitado. |
+
+**O que fica após a exclusão, sem identificar a pessoa:** atendimentos já realizados (registro do
+estabelecimento), histórico de agendamentos e eventos de segurança (guarda de registros de acesso).
+
+**Antes de operar com clientes reais**, preencha `VITE_LEGAL_CONTROLLER` (razão social e CNPJ) e
+`APP_CONTACT_EMAIL`, e revise os textos com assessoria jurídica. Os documentos descrevem o comportamento real
+do sistema, mas não substituem essa revisão. Ao mudar um texto legal, atualize `LEGAL_VERSION`
+(`frontend/src/features/legal/legal.ts`) e `LegalDocuments.VERSION` (backend).
+
+**Política de Privacidade e IA:** a seção do assistente consulta `GET /api/v1/assistant/status` e mostra o
+provedor realmente em uso (Ollama local, Anthropic ou desativado).
+
+**Acessibilidade:** referência WCAG 2.2 nível AA. Navegação por teclado, foco visível, atalho para o conteúdo,
+rótulos e anúncios para leitores de tela, contraste verificado nos dois temas, gráficos com versão em tabela,
+movimento reduzido e alvos de toque no tamanho mínimo da WCAG 2.2 (botões e campos principais com 44 px). Auditoria automática com axe-core em 22 páginas, nos temas
+claro e escuro, no computador e no celular: **0 violações**.
+
+**VLibras:** widget oficial do Governo Federal (`vlibras.gov.br`), carregado por padrão e desativável em
+`/cookies`. Fica na lateral direita, no centro vertical. Abaixo de 1280 px o botão é reduzido e o conteúdo
+ganha um respiro à direita para não ser coberto (verificado automaticamente em 16 páginas e 4 larguras de tela).
+A CSP libera apenas `vlibras.gov.br`, o repositório oficial no jsDelivr (`/gh/spbgovbr-vlibras/`) e os
+hashes dos quatro blocos de estilo do widget. Ao atualizar o VLibras, confira o console e atualize os hashes
+em `frontend/nginx/security-headers.conf`.
 
 ---
 

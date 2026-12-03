@@ -16,6 +16,7 @@ import com.agendai.security.audit.SecurityEventType;
 import com.agendai.security.password.PasswordPolicy;
 import com.agendai.security.ratelimit.RateLimiter;
 import com.agendai.user.EmailNormalizer;
+import com.agendai.privacy.LegalDocuments;
 import com.agendai.user.User;
 import com.agendai.user.UserRepository;
 import com.agendai.user.UserStatus;
@@ -95,7 +96,9 @@ public class AuthService {
             return;
         }
         Instant now = clock.instant();
-        User user = users.save(new User(email, hash, fullName, blankToNull(req.phone()), now));
+        User newUser = new User(email, hash, fullName, blankToNull(req.phone()), now);
+        newUser.acceptTerms(LegalDocuments.VERSION, now);
+        User user = users.save(newUser);
         String token = issueVerificationToken(user, now);
         events.record(SecurityEventType.REGISTERED, user.getId(), ip);
         publisher.publishEvent(new AccountMailEvents.VerificationRequested(user.getEmail(), user.getFullName(), token));

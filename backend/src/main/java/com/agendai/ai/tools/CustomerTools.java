@@ -238,7 +238,7 @@ public class CustomerTools implements ToolSet {
         summary.put("durationMinutes", bc.service().getDurationMinutes());
         summary.put("startsAt", slot.startsAt().toString());
         summary.put("professionalName", proId != null
-                ? slot.professionals().stream().filter(p -> p.id().equals(proId)).map(AvailabilityService.ProfessionalRef::name).findFirst().orElse("—")
+                ? slot.professionals().stream().filter(p -> p.id().equals(proId)).map(AvailabilityService.ProfessionalRef::name).findFirst().orElse("Não informado")
                 : slot.professionals().size() == 1 ? slot.professionals().getFirst().name() : "Primeiro profissional disponível");
 
         PendingAction action = actions.create(ctx.conversationId(), ctx.user().id(), ctx.businessId(),

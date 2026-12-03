@@ -149,7 +149,7 @@ export function BusinessPage() {
                 return (
                   <div key={day} className="flex justify-between px-5 py-3">
                     <dt className="text-muted">{day}</dt>
-                    <dd className="tabular-nums">{ranges.length === 0 ? 'Fechado' : ranges.map((r) => `${r.start.slice(0, 5)}–${r.end.slice(0, 5)}`).join(', ')}</dd>
+                    <dd className="tabular-nums">{ranges.length === 0 ? 'Fechado' : ranges.map((r) => `${r.start.slice(0, 5)} às ${r.end.slice(0, 5)}`).join(', ')}</dd>
                   </div>
                 )
               })}
@@ -186,5 +186,5 @@ export function BusinessPage() {
 
 function address(b: BusinessDetail): string {
   const street = [b.addressStreet, b.addressNumber].filter(Boolean).join(', ')
-  return [street, b.district, [b.city, b.state].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')
+  return [street, b.district, [b.city, b.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
 }

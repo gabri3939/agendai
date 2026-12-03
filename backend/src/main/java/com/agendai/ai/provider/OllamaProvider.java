@@ -131,7 +131,7 @@ public class OllamaProvider implements LlmProvider {
             switch (entry) {
                 case ChatEntry.UserText u -> messages.addObject().put("role", "user").put("content", u.text());
                 case ChatEntry.SystemEvent e -> messages.addObject().put("role", "user").put("content",
-                        "[Evento registrado pelo sistema AgendAI — não é uma mensagem do cliente]\n" + e.text());
+                        "[Evento registrado pelo sistema AgendAI. Não é uma mensagem do cliente.]\n" + e.text());
                 case ChatEntry.AssistantTurn a -> messages.add(assistantMessage(a, toolNameById));
                 case ChatEntry.ToolResults r -> r.results().forEach(res -> {
                     ObjectNode m = messages.addObject().put("role", "tool")

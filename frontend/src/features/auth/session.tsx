@@ -39,7 +39,7 @@ export function useLogout() {
   }
 }
 
-/** Protege rotas no frontend (conveniência de UX — a autorização real é no backend). */
+/** Protege rotas no frontend (conveniência de UX: a autorização real é feita no backend). */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { data: me, isPending } = useMe()
   const location = useLocation()

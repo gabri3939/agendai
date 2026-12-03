@@ -79,7 +79,7 @@ public class AnthropicProvider implements LlmProvider {
         try {
             message = client().messages().create(params);
         } catch (RateLimitException | InternalServerException | RequestTimeoutException | AnthropicIoException e) {
-            // 429, 5xx (inclui sobrecarga 529), 408 e falhas de rede — já com 2 novas tentativas do SDK
+            // 429, 5xx (inclui sobrecarga 529), 408 e falhas de rede, já com 2 novas tentativas do SDK
             log.warn("Provedor de IA indisponível: {}", e.getClass().getSimpleName());
             throw new UnavailableException("Provedor temporariamente indisponível", e);
         } catch (UnauthorizedException | PermissionDeniedException e) {
@@ -141,7 +141,7 @@ public class AnthropicProvider implements LlmProvider {
             switch (entry) {
                 case ChatEntry.UserText u -> texts.add(text(u.text()));
                 case ChatEntry.SystemEvent e -> texts.add(text(
-                        "[Evento registrado pelo sistema AgendAI — não é uma mensagem do cliente]\n" + e.text()));
+                        "[Evento registrado pelo sistema AgendAI. Não é uma mensagem do cliente.]\n" + e.text()));
                 case ChatEntry.ToolResults r -> r.results().forEach(res -> toolResults.add(
                         ContentBlockParam.ofToolResult(ToolResultBlockParam.builder()
                                 .toolUseId(res.toolCallId())

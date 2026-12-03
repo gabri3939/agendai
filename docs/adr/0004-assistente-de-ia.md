@@ -1,4 +1,4 @@
-# ADR-0004 — Assistente de IA (agendamento e análise)
+# ADR-0004: Assistente de IA (agendamento e análise)
 
 **Status:** aceito (Etapa 6)
 

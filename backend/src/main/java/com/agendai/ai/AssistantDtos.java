@@ -18,7 +18,8 @@ public final class AssistantDtos {
 
     public record SendMessage(@NotBlank @Size(max = 1000) String text) {}
 
-    public record Status(boolean configured, String model) {}
+    /** provider: "ollama" (local), "anthropic" (externo) ou outro; usado pela Política de Privacidade. */
+    public record Status(boolean configured, String model, String provider) {}
 
     public record MessageView(String role, String text, Instant at) {}
 

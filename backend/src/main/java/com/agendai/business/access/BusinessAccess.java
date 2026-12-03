@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  *
  *  1. identidade: vem do token validado ({@link AuthUser}), nunca do cliente;
  *  2. vínculo: o usuário precisa ser membro do negócio. Não membros recebem
- *     404 — a existência do negócio/recurso não é revelada;
+ *     404: a existência do negócio ou recurso não é revelada;
  *  3. papel: membros sem o papel exigido recebem 403;
  *  4. propriedade: um profissional só altera o PRÓPRIO perfil/agenda.
  *

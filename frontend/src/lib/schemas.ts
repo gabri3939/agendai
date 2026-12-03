@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 export const email = z.string().trim().min(1, 'Informe o e-mail.').max(254).email('E-mail inválido.')
 
-/** Mesma política do backend: 10–128 caracteres, sem regras arbitrárias de composição. */
+/** Mesma política do backend: de 10 a 128 caracteres, sem regras arbitrárias de composição. */
 export const newPassword = z
   .string()
   .min(10, 'Use pelo menos 10 caracteres.')
@@ -34,8 +34,23 @@ export const loginSchema = z.object({
 })
 
 export const registerSchema = z
-  .object({ fullName, email, password: newPassword, confirm: z.string(), phone: optionalPhone })
+  .object({
+    fullName,
+    email,
+    password: newPassword,
+    confirm: z.string(),
+    phone: optionalPhone,
+    acceptTerms: z.boolean().refine((v) => v, 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.'),
+  })
   .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'As senhas não conferem.' })
+
+export const contactSchema = z.object({
+  name: fullName,
+  email,
+  subject: z.enum(['DUVIDA', 'SUPORTE', 'PRIVACIDADE', 'DIREITOS_TITULAR', 'OUTRO'], { message: 'Escolha um assunto.' }),
+  message: z.string().trim().min(10, 'Escreva pelo menos 10 caracteres.').max(2000, 'Use no máximo 2000 caracteres.'),
+})
+export type ContactForm = z.infer<typeof contactSchema>
 
 export const resetSchema = z
   .object({ password: newPassword, confirm: z.string() })

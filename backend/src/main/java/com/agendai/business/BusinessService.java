@@ -224,7 +224,7 @@ public class BusinessService {
         throw new ApiException(HttpStatus.CONFLICT, "SLUG_TAKEN", "Não foi possível gerar um endereço. Informe um.");
     }
 
-    /** Segunda a sexta 09–18, sábado 09–13: ponto de partida editável. */
+    /** Segunda a sexta das 9h às 18h e sábado das 9h às 13h: ponto de partida editável. */
     private static List<BusinessWorkingHour> defaultWeek(UUID businessId) {
         LocalTime nine = LocalTime.of(9, 0);
         List<BusinessWorkingHour> week = new java.util.ArrayList<>();

@@ -1,4 +1,4 @@
-# ADR-0002 — Versões da plataforma e papéis do banco
+# ADR-0002: Versões da plataforma e papéis do banco
 
 **Status:** aceito (Etapa 1)
 

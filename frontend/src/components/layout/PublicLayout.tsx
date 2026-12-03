@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ButtonLink } from '@/components/ui/Button'
 import { useMe } from '@/features/auth/session'
+import { LEGAL_LINKS } from '@/features/legal/legal'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/lib/theme'
 import { Logo } from './Logo'
@@ -106,7 +107,7 @@ const YEAR = new Date().getFullYear()
 export function Footer({ className }: { className?: string }) {
   return (
     <footer className={cn('border-t border-border bg-surface/60', className)}>
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted">
@@ -115,12 +116,14 @@ export function Footer({ className }: { className?: string }) {
         </div>
         <FooterCol title="Produto" links={[['Explorar negócios', '/explorar'], ['Como funciona', '/#como-funciona'], ['Assistente de IA', '/#assistente']]} />
         <FooterCol title="Para negócios" links={[['Criar conta', '/cadastro'], ['Recursos', '/#para-negocios'], ['Entrar', '/entrar']]} />
-        <FooterCol title="Conta" links={[['Esqueci minha senha', '/esqueci-senha'], ['Meus agendamentos', '/app/agendamentos']]} />
+        <FooterCol title="Conta" links={[['Meus agendamentos', '/app/agendamentos'], ['Privacidade e meus dados', '/app/privacidade'], ['Esqueci minha senha', '/esqueci-senha']]} />
+        <FooterCol title="Legal e ajuda" links={LEGAL_LINKS.map((l) => [l.label, l.to])} />
       </div>
       <div className="border-t border-border">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-subtle sm:px-6">
-          © {YEAR} AgendAI. Seus dados são protegidos com criptografia e controle de acesso.
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-subtle sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>© {YEAR} AgendAI. Todos os direitos reservados.</p>
+          <p>Dados pessoais tratados conforme a LGPD (Lei 13.709/2018).</p>
+        </div>
       </div>
     </footer>
   )

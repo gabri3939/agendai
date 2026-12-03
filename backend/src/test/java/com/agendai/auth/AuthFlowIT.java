@@ -63,9 +63,9 @@ class AuthFlowIT extends PostgresIntegrationTest {
             String email = uniqueEmail();
             WebClient web = browser();
             WebClient.Response first = assertStatus(web.post("/api/v1/auth/register",
-                    Map.of("email", email, "password", STRONG_PASSWORD, "fullName", "Maria Teste")), 202);
+                    Map.of("email", email, "password", STRONG_PASSWORD, "fullName", "Maria Teste", "acceptTerms", true)), 202);
             WebClient.Response second = assertStatus(web.post("/api/v1/auth/register",
-                    Map.of("email", email.toUpperCase(), "password", "Outra-Senha-Forte-99", "fullName", "Intruso Silva")), 202);
+                    Map.of("email", email.toUpperCase(), "password", "Outra-Senha-Forte-99", "fullName", "Intruso Silva", "acceptTerms", true)), 202);
 
             assertThat(second.body()).isEqualTo(first.body());
             assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email)).isEqualTo(1);
@@ -78,7 +78,7 @@ class AuthFlowIT extends PostgresIntegrationTest {
         void rejectsMassAssignment() {
             WebClient.Response res = browser().post("/api/v1/auth/register", Map.of(
                     "email", uniqueEmail(), "password", STRONG_PASSWORD, "fullName", "Maria Teste",
-                    "status", "ACTIVE", "role", "ADMIN"));
+                    "acceptTerms", true, "status", "ACTIVE", "role", "ADMIN"));
             assertThat(res.status()).isEqualTo(400);
             assertThat(res.code()).isEqualTo("MALFORMED_REQUEST");
         }
@@ -89,7 +89,7 @@ class AuthFlowIT extends PostgresIntegrationTest {
             WebClient web = browser();
             for (String weak : new String[] {"curta", "password123", "aaaaaaaaaaaa", "mariateste-2026"}) {
                 WebClient.Response res = web.post("/api/v1/auth/register",
-                        Map.of("email", "mariateste@teste.com", "password", weak, "fullName", "Maria Teste"));
+                        Map.of("email", "mariateste@teste.com", "password", weak, "fullName", "Maria Teste", "acceptTerms", true));
                 assertThat(res.status()).as(weak).isEqualTo(400);
             }
         }

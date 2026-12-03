@@ -53,7 +53,7 @@ function Hero({ signedIn }: { signedIn: boolean }) {
             e sem trabalho manual.
           </h1>
           <p className="mt-5 max-w-xl text-base text-muted sm:text-lg">
-            O AgendAI organiza serviços, profissionais e horários do seu negócio. Seus clientes agendam em segundos — pelo
+            O AgendAI organiza serviços, profissionais e horários do seu negócio. Seus clientes agendam em segundos, pelo
             site ou conversando com um assistente que consulta a sua disponibilidade real.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -171,7 +171,7 @@ function Assistant() {
         </ul>
         <div className="grid gap-4 sm:grid-cols-2">
           <FeatureCard icon={Bot} title="Entende o pedido">Identifica serviço, data, horário e profissional desejado. Se faltar algo, faz uma pergunta objetiva.</FeatureCard>
-          <FeatureCard icon={CalendarClock} title="Só horários reais">Serviços, preços e horários vêm sempre do sistema — o assistente não inventa nada.</FeatureCard>
+          <FeatureCard icon={CalendarClock} title="Só horários reais">Serviços, preços e horários vêm sempre do sistema. O assistente não inventa nada.</FeatureCard>
           <FeatureCard icon={CalendarCheck} title="Confirmação explícita">Nenhuma reserva ou cancelamento acontece sem o cliente confirmar os dados exatos.</FeatureCard>
           <FeatureCard icon={Sparkles} title="Alternativas na hora">Se o horário pedido estiver ocupado, sugere as opções livres mais próximas.</FeatureCard>
         </div>
@@ -184,7 +184,7 @@ function HowItWorks() {
   const steps = [
     { icon: UserPlus, title: 'Cadastre seu negócio', text: 'Informe serviços, preços, duração e horários de funcionamento.' },
     { icon: Users, title: 'Convide sua equipe', text: 'Cada profissional define o próprio expediente e os serviços que oferece.' },
-    { icon: Smartphone, title: 'Compartilhe seu link', text: 'Clientes escolhem serviço, profissional e horário — pelo site ou pelo assistente.' },
+    { icon: Smartphone, title: 'Compartilhe seu link', text: 'Clientes escolhem serviço, profissional e horário, pelo site ou pelo assistente.' },
     { icon: ChartColumn, title: 'Acompanhe tudo', text: 'Agenda diária e semanal, cancelamentos e desempenho do seu negócio.' },
   ]
   return (
@@ -208,7 +208,7 @@ function ForBusinesses() {
     <Section
       id="para-negocios"
       eyebrow="Para negócios"
-      title="Tudo o que a sua recepção faz — sem fila no WhatsApp"
+      title="Tudo o que a sua recepção faz, sem fila no WhatsApp"
       description="Barbearias, salões, clínicas, estúdios e profissionais autônomos."
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

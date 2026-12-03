@@ -54,7 +54,7 @@ export function DashboardPage() {
           ]}
         />
         <p className="text-sm text-muted">
-          {formatDateShort(from)} – {formatDateShort(to)} · comparado ao período anterior de mesmo tamanho
+          {formatDateShort(from)} a {formatDateShort(to)}, comparado ao período anterior de mesmo tamanho
         </p>
       </div>
 
@@ -192,7 +192,7 @@ function OccupancyTile({ occupancy: o }: { occupancy: Dashboard['occupancy'] }) 
   return (
     <div className="col-span-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow-soft)] lg:col-span-1">
       <p className="text-sm text-muted">Taxa de ocupação</p>
-      <p className="mt-1.5 text-2xl font-semibold tracking-tight">{o.insufficientData ? '—' : pct(o.rate)}</p>
+      <p className="mt-1.5 text-2xl font-semibold tracking-tight">{o.insufficientData ? 'Sem dados' : pct(o.rate)}</p>
       <div
         className="mt-2.5 h-2 rounded-full bg-[color-mix(in_oklab,var(--color-chart-1)_18%,transparent)]"
         role="meter"

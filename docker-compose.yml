@@ -1,4 +1,4 @@
-# AgendAI — aplicação completa.
+# AgendAI: aplicação completa.
 #
 #   docker compose up -d --build           → tudo: http://localhost:${WEB_PORT}
 #   docker compose up -d postgres mailpit  → só a infraestrutura (desenvolvimento local)
@@ -26,7 +26,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     # Desenvolvimento: porta presa ao loopback para rodar o backend fora do Docker.
-    # PRODUÇÃO: remova este bloco "ports" — o banco fica só na rede interna.
+    # PRODUÇÃO: remova este bloco "ports". O banco fica só na rede interna.
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     networks: [data]
@@ -74,6 +74,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-nao-responda@agendai.local}
+      APP_CONTACT_EMAIL: ${APP_CONTACT_EMAIL:-contato@agendai.local}
       AI_PROVIDER: ${AI_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
@@ -99,7 +100,10 @@ services:
     cap_drop: [ALL]
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_LEGAL_CONTROLLER: ${VITE_LEGAL_CONTROLLER:-}
     restart: unless-stopped
     depends_on:
       backend:

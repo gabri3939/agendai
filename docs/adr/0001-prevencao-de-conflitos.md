@@ -1,4 +1,4 @@
-# ADR-0001 — Prevenção de reservas sobrepostas
+# ADR-0001: Prevenção de reservas sobrepostas
 
 **Status:** aceito (Etapa 1)
 
