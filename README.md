@@ -1,15 +1,92 @@
+<div align="center">
+
 # AgendAI
 
-**Plataforma de agendamento inteligente para pequenos negócios** (barbearias, salões, clínicas, estúdios e
-profissionais autônomos). O cliente agenda pelo site ou **conversando com um assistente de IA** que consulta a
-disponibilidade real; o negócio gerencia serviços, equipe, agenda e indicadores.
+**Agendamento inteligente para pequenos negócios**
 
-Projeto full-stack completo, feito com foco em **consistência de dados, segurança e experiência do usuário**.
+Barbearias, salões, clínicas e profissionais autônomos. O cliente agenda pelo site ou **conversando com um
+assistente de IA** que consulta a disponibilidade real; o negócio gerencia serviços, equipe, agenda e indicadores.
+
+[![CI](https://github.com/gabri3939/agendai/actions/workflows/ci.yml/badge.svg)](https://github.com/gabri3939/agendai/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![LGPD](https://img.shields.io/badge/LGPD-direitos%20do%20titular-2a55c4)
+![WCAG](https://img.shields.io/badge/WCAG%202.2-AA%20(axe%3A%200%20viola%C3%A7%C3%B5es)-7c3aed)
+
+<img src="docs/screenshots/landing-light.png" alt="Página inicial do AgendAI" width="100%">
+
+</div>
+
+Projeto full-stack completo, feito com foco em **consistência de dados, segurança e experiência do usuário**:
+nenhuma reserva sobreposta mesmo com acessos simultâneos, isolamento total entre negócios, IA que só propõe
+ações e nunca agenda sem a confirmação do cliente, LGPD e acessibilidade com VLibras.
+
+---
+
+## Telas
+
+### Assistente de IA
+
+| Cliente agendando por conversa | Administradora analisando os dados |
+|---|---|
+| ![Assistente de agendamento propondo um horário real, com cartão de confirmação](docs/screenshots/ai-chat-booking.png) | ![Análise inteligente respondendo com dados reais do negócio](docs/screenshots/ai-analytics.png) |
+
+O cartão de confirmação é montado pelo servidor com os dados reais (serviço, data, profissional e valor). O
+modelo de linguagem só propõe; nada é agendado sem o clique do cliente.
+
+### Painel do negócio
+
+| Tema claro | Tema escuro |
+|---|---|
+| ![Painel com indicadores e gráficos](docs/screenshots/dashboard-light.png) | ![Painel no tema escuro](docs/screenshots/dashboard-dark.png) |
+
+### Agenda
+
+| Semana (administradora) | Dia (profissional) |
+|---|---|
+| ![Agenda semanal](docs/screenshots/agenda-week.png) | ![Agenda diária da profissional](docs/screenshots/agenda-day-professional.png) |
+
+### Cliente
+
+| Explorar negócios | Agendar horário | Meus agendamentos |
+|---|---|---|
+| ![Explorar](docs/screenshots/explore.png) | ![Agendamento em etapas](docs/screenshots/booking.png) | ![Meus agendamentos](docs/screenshots/my-appointments.png) |
+
+### Gestão
+
+| Serviços | Profissionais | Equipe | Configurações |
+|---|---|---|---|
+| ![Serviços](docs/screenshots/services.png) | ![Profissionais](docs/screenshots/professionals.png) | ![Equipe e convites](docs/screenshots/team.png) | ![Configurações](docs/screenshots/settings.png) |
+
+### Privacidade e acessibilidade
+
+| Privacidade e meus dados | Política de Privacidade | Cookies e VLibras | Contato |
+|---|---|---|---|
+| ![Central de privacidade](docs/screenshots/privacy-center.png) | ![Política de Privacidade](docs/screenshots/privacy-policy.png) | ![Preferências de cookies](docs/screenshots/cookies-preferences.png) | ![Contato](docs/screenshots/contact.png) |
+
+### Celular
+
+| Início | Negócio | Painel | Agenda | Agendamentos (escuro) |
+|---|---|---|---|---|
+| ![Início no celular](docs/screenshots/mobile-landing.png) | ![Página do negócio no celular](docs/screenshots/mobile-business.png) | ![Painel no celular](docs/screenshots/mobile-dashboard.png) | ![Agenda no celular](docs/screenshots/mobile-agenda.png) | ![Agendamentos no tema escuro](docs/screenshots/mobile-appointments-dark.png) |
+
+<details>
+<summary>Página inicial no tema escuro</summary>
+
+![Página inicial no tema escuro](docs/screenshots/landing-dark.png)
+
+</details>
 
 ---
 
 ## Sumário
 
+- [Telas](#telas)
+- [Contas de demonstração](#contas-de-demonstração)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
@@ -105,7 +182,8 @@ agendai/
 │   └── src/main/resources/db/migration   migrations Flyway V1 a V9
 ├── frontend/                 SPA (src/{app,api,components,features,lib}) + nginx/
 ├── infra/postgres/init/      criação dos papéis do banco (privilégio mínimo)
-├── infra/dev/demo-data.sql   dados de demonstração para o dashboard
+├── infra/dev/                contas e dados de demonstração (desenvolvimento)
+├── infra/backup/             backup criptografado e teste de restauração
 ├── docs/                     modelo de ameaças, controles de segurança, ADRs
 ├── .github/workflows/ci.yml  testes do backend, frontend e build das imagens
 ├── docker-compose.yml
@@ -143,12 +221,26 @@ docker compose up -d --build
 
 As migrations rodam automaticamente quando o backend inicia.
 
-Opcional, para ver o dashboard com dados:
+### Contas de demonstração
+
+Com o stack no ar, um comando cria um negócio completo pela própria API (Barbearia Navalha de Ouro, com
+serviços, equipe, horários, agendamentos futuros e 30 dias de histórico para o painel):
 
 ```bash
-# 1) crie sua conta e um negócio pela interface; 2) carregue a demonstração no negócio:
-docker compose exec -T postgres psql -U postgres -d agendai -v slug=SEU-SLUG -f - < infra/dev/demo-data.sql
+python infra/dev/demo_accounts.py
 ```
+
+| Perfil | E-mail | O que dá para ver |
+|---|---|---|
+| Administradora | `admin@exemplo.com` | Painel, agenda, serviços, equipe, configurações e análise com IA |
+| Profissional | `profissional@exemplo.com` | A própria agenda e o próprio perfil |
+| Cliente | `cliente@exemplo.com` | Agendar (pelo site ou pela IA), meus agendamentos, privacidade |
+
+A senha das três contas está no início de `infra/dev/demo_accounts.py` (variável `PASSWORD`, ou defina
+`DEMO_PASSWORD`). São credenciais públicas de **desenvolvimento local**: nunca crie essas contas em produção.
+
+Para carregar só o histórico em um negócio seu:
+`docker compose exec -T postgres psql -U postgres -d agendai -v slug=SEU-SLUG -f - < infra/dev/demo-data.sql`
 
 ### 2b. Desenvolvimento (backend e frontend fora do Docker)
 

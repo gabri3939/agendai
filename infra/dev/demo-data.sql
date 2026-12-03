@@ -15,9 +15,15 @@ SET search_path = agendai, public;
 BEGIN;
 
 -- Contexto: negócio, um cliente qualquer, profissionais e serviços ativos.
+-- Cliente opcional: -v customer=email@exemplo.com (padrão: o usuário mais antigo).
+\if :{?customer}
+\else
+\set customer ''
+\endif
 CREATE TEMP TABLE demo_ctx AS
 SELECT b.id AS business_id, b.timezone,
-       (SELECT id FROM users ORDER BY created_at LIMIT 1) AS customer_id
+       COALESCE((SELECT id FROM users WHERE email = :'customer'),
+                (SELECT id FROM users ORDER BY created_at LIMIT 1)) AS customer_id
   FROM businesses b WHERE b.slug = :'slug';
 
 DO $$ BEGIN
